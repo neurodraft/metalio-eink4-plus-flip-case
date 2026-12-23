@@ -1,6 +1,30 @@
 # Parametric Metalio E-Ink4-Plus 360° Flip Case (PLA)
 
+> [!NOTE]
+> **AI Assistance Disclosure:** AI tools were used to assist with developing the parametric OpenSCAD script, documentation, and studio product renders in this repository. All physical dimensions, tolerances, and print-fit iterations were verified and guided by the author.
+
 A fully parametric, **print-in-place 360° flip case** for the **Metalio E-Ink4-Plus** e-reader, designed specifically to print cleanly in rigid **PLA** with **no supports**.
+
+![Left Hinge - Captive Buttons (Closed)](renders/02_left_hinge_captive_closed.png)
+
+## Preset Gallery
+
+### Left Hinge — Captive Buttons (Default)
+| Print Layout (Flat) | Closed | 360° Flipped Back |
+| :---: | :---: | :---: |
+| ![Left Hinge Captive Open](renders/01_left_hinge_captive_open.png) | ![Left Hinge Captive Closed](renders/02_left_hinge_captive_closed.png) | ![Left Hinge Captive Flipped Back](renders/03_left_hinge_captive_flipped_back.png) |
+
+### Top Hinge — Captive Buttons
+| Print Layout (Flat) | Closed | 360° Flipped Back |
+| :---: | :---: | :---: |
+| ![Top Hinge Captive Open](renders/05_top_hinge_captive_open.png) | ![Top Hinge Captive Closed](renders/06_top_hinge_captive_closed.png) | ![Top Hinge Captive Flipped Back](renders/06b_top_hinge_captive_flipped_back.png) |
+
+### Open Cutout Variants & Test Slices
+| Left Hinge — Open Cutout | Top Hinge — Open Cutout | Fit & Tolerance Test Slices |
+| :---: | :---: | :---: |
+| ![Left Hinge Open Cutout](renders/04_left_hinge_open_cutout.png) | ![Top Hinge Open Cutout](renders/07_top_hinge_open_cutout.png) | ![Test Slices Showcase](renders/08_test_slices_showcase.png) |
+
+---
 
 ## Features
 * **360° Print-in-Place Double Hinge:** Support-free 45° conical hinge spine that folds flat over the screen (0°) and flat behind the back (360°), tuned for a firm friction hold at 0.16 mm layers.
@@ -20,6 +44,7 @@ A fully parametric, **print-in-place 360° flip case** for the **Metalio E-Ink4-
 ├── .github/
 │   └── workflows/
 │       └── build-stls.yml   # GitHub Actions workflow to auto-render all STL presets
+├── renders/                 # Studio renders of the presets and folded poses
 ├── metalio_flip_case.scad   # Main parametric OpenSCAD model
 ├── metalio_flip_case.json   # Ready-to-use OpenSCAD Customizer presets
 ├── LICENSE                  # CC BY-NC-SA 4.0 license
@@ -106,6 +131,12 @@ All dimensions are in millimeters (`mm`) and can be adjusted in the OpenSCAD Cus
 This repository includes `.github/workflows/build-stls.yml`:
 * **On push to `main`** (when `.scad` or `.json` changes) or via the **Actions → Run workflow** button, GitHub automatically compiles all 4 main STL presets and 3 test slices and attaches them as downloadable workflow artifacts.
 * **On pushing a version tag** (e.g. `git tag v1.0.0 && git push origin v1.0.0`), GitHub automatically creates a **Release** with all pre-rendered `.stl` files attached for users who don't want to install OpenSCAD.
+
+---
+
+## Credits
+
+Base device dimensions and design inspiration are credited to the [Metalio E-Ink 4 Plus Grip and Snap Cover](https://makerworld.com/en/models/3833173-metalio-e-ink-4-plus-grip-and-snap-cover#profileId-4426229) on MakerWorld.
 
 ---
 
