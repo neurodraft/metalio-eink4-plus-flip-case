@@ -1,0 +1,89 @@
+{
+    "fileFormatVersion": "1",
+    "parameterSets": {
+        "Left Hinge - Captive Buttons (Default)": {
+            "flip_edge": "left",
+            "right_button_style": "captive_buttons",
+            "split_rocker": true,
+            "latch_style": "bevel_catch",
+            "latch_count": 2,
+            "lip_overhang": 0.66,
+            "slit_corners": "all",
+            "usbc_relief_dep": 0,
+            "preview_mode": "print",
+            "test_slice_mode": "none"
+        },
+        "Left Hinge - Open Cutout": {
+            "flip_edge": "left",
+            "right_button_style": "cutout",
+            "split_rocker": true,
+            "latch_style": "bevel_catch",
+            "latch_count": 2,
+            "lip_overhang": 0.66,
+            "slit_corners": "all",
+            "usbc_relief_dep": 0,
+            "preview_mode": "print",
+            "test_slice_mode": "none"
+        },
+        "Top Hinge - Captive Buttons": {
+            "flip_edge": "top",
+            "right_button_style": "captive_buttons",
+            "split_rocker": true,
+            "latch_style": "bevel_catch",
+            "latch_count": 2,
+            "lip_overhang": 0.66,
+            "slit_corners": "all",
+            "usbc_relief_dep": 0,
+            "preview_mode": "print",
+            "test_slice_mode": "none"
+        },
+        "Top Hinge - Open Cutout": {
+            "flip_edge": "top",
+            "right_button_style": "cutout",
+            "split_rocker": true,
+            "latch_style": "bevel_catch",
+            "latch_count": 2,
+            "lip_overhang": 0.66,
+            "slit_corners": "all",
+            "usbc_relief_dep": 0,
+            "preview_mode": "print",
+            "test_slice_mode": "none"
+        },
+        "Test Slice - Hinge & Latch (Left)": {
+            "flip_edge": "left",
+            "right_button_style": "captive_buttons",
+            "split_rocker": true,
+            "latch_style": "bevel_catch",
+            "latch_count": 2,
+            "lip_overhang": 0.66,
+            "slit_corners": "all",
+            "usbc_relief_dep": 0,
+            "preview_mode": "print",
+            "test_slice_mode": "hinge_latch"
+        },
+        "Test Slice - Hinge & Latch (Top)": {
+            "flip_edge": "top",
+            "right_button_style": "captive_buttons",
+            "split_rocker": true,
+            "latch_style": "bevel_catch",
+            "latch_count": 2,
+            "lip_overhang": 0.66,
+            "slit_corners": "all",
+            "usbc_relief_dep": 0,
+            "preview_mode": "print",
+            "test_slice_mode": "hinge_latch"
+        },
+        "Test Slice - Captive Buttons": {
+            "flip_edge": "left",
+            "right_button_style": "captive_buttons",
+            "split_rocker": true,
+            "latch_style": "bevel_catch",
+            "latch_count": 2,
+            "lip_overhang": 0.66,
+            "slit_corners": "all",
+            "usbc_relief_dep": 0,
+            "preview_mode": "print",
+            "test_slice_mode": "buttons"
+        }
+    }
+}

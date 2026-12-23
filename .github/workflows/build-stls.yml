@@ -1,0 +1,66 @@
+name: Build Parametric STLs
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'metalio_flip_case.scad'
+      - 'metalio_flip_case.json'
+      - '.github/workflows/build-stls.yml'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-stls:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openscad xvfb
+
+      - name: Render all STL presets
+        run: |
+          mkdir -p dist
+          declare -A PRESETS=(
+            ["metalio_left_hinge_captive_buttons.stl"]="Left Hinge - Captive Buttons (Default)"
+            ["metalio_left_hinge_open_cutout.stl"]="Left Hinge - Open Cutout"
+            ["metalio_top_hinge_captive_buttons.stl"]="Top Hinge - Captive Buttons"
+            ["metalio_top_hinge_open_cutout.stl"]="Top Hinge - Open Cutout"
+            ["test_slice_hinge_latch_left.stl"]="Test Slice - Hinge & Latch (Left)"
+            ["test_slice_hinge_latch_top.stl"]="Test Slice - Hinge & Latch (Top)"
+            ["test_slice_captive_buttons.stl"]="Test Slice - Captive Buttons"
+          )
+
+          for outfile in "${!PRESETS[@]}"; do
+            preset="${PRESETS[$outfile]}"
+            echo "Rendering: $preset -> dist/$outfile"
+            xvfb-run -a openscad \
+              -p metalio_flip_case.json \
+              -P "$preset" \
+              -o "dist/$outfile" \
+              metalio_flip_case.scad
+          done
+          ls -lh dist/
+
+      - name: Upload STL artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: metalio-flip-case-stls
+          path: dist/*.stl
+          retention-days: 90
+
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.stl

@@ -1,0 +1,13 @@
+# Rendered 3D meshes
+dist/
+*.stl
+*.3mf
+*.amf
+
+# OpenSCAD backups
+*.scad~
+*.backup
+
+# OS metadata
+.DS_Store
+Thumbs.db
