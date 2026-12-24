@@ -37,6 +37,7 @@ jobs:
             ["test_slice_hinge_latch_left.stl"]="Test Slice - Hinge & Latch (Left)"
             ["test_slice_hinge_latch_top.stl"]="Test Slice - Hinge & Latch (Top)"
             ["test_slice_captive_buttons.stl"]="Test Slice - Captive Buttons"
+            ["metalio_captive_buttons_only.stl"]="Captive Buttons Only"
           )
 
           for outfile in "${!PRESETS[@]}"; do

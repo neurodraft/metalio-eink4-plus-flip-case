@@ -9,8 +9,8 @@
 flip_edge       = "left"; // ["left", "top"]
 // "print" = flat on bed for STL export | "closed" = folded shut | "flipped_back" = 360° behind case
 preview_mode    = "print"; // ["print", "closed", "flipped_back"]
-// "none" = full case | "buttons" = 72mm right-wall button test | "hinge_latch" = hinge+latch test strip
-test_slice_mode = "none"; // ["none", "hinge_latch", "buttons"]
+// "none" = full case | "buttons" = 72mm right-wall button test | "buttons_only" = drop-in caps only | "hinge_latch" = hinge+latch test strip
+test_slice_mode = "none"; // ["none", "hinge_latch", "buttons", "buttons_only"]
 
 /* [Right (+X) Side Buttons] */
 // "captive_buttons"  = 4 drop-in flanged caps (recommended for crisp feel)
@@ -25,11 +25,13 @@ btn_z_rel          = 4.10;  // Button center height above inner floor
 btn_h              = 2.80;  // Pill window height (Z)
 
 // Drop-in Captive Cap settings ("captive_buttons")
-btn_boss_out       = 1.25;  // Local beveled swell on right wall (gives extra inner depth)
-captive_tol        = 0.30;  // Radial sliding clearance around each cap
-captive_flange_t   = 0.65;  // Rear retaining flange thickness
-captive_btn_recess = 0.55;  // Inner recess clearance so reader switches don't pre-press caps
-captive_cap_protr  = 0.45;  // Lower tactile protrusion to avoid accidental presses
+btn_boss_out        = 1.25;  // Local beveled swell on right wall (gives extra inner depth)
+captive_tol         = 0.30;  // Radial sliding clearance around each cap
+captive_flange_t    = 0.80;  // Rear retaining flange thickness (5 layers @ 0.16mm)
+captive_btn_recess  = 0.40;  // Inner recess clearance so reader switches don't pre-press caps
+captive_cap_protr   = 0.75;  // Tactile protrusion past outer boss
+captive_cap_chamfer = 0.30;  // Tip chamfer on outer face of each cap
+captive_tactile_dot = true;  // Raised 0.32mm tactile index dot on upper split-rocker cap
 
 // Print-in-Place Captive Floating settings ("pip_captive")
 pip_xy_tol         = 0.30;  // Horizontal Y & dovetail clearance
@@ -219,19 +221,19 @@ c_flange_mz  = 0.55;
 c_boss_y0    = btn1_y_center - btn1_len / 2 - 3.4;
 c_boss_y1    = btn3_y_center + btn3_len / 2 + 3.1;
 
-// Active captive button list: [y_center, length, is_single_rocker, pip_tab_offsets]
+// Active captive button list: [y_center, length, is_single_rocker, pip_tab_offsets, has_tactile_dot]
 rocker_half_l  = (btn2_len - rocker_split_gap) / 2;
 rocker_half_dy = (rocker_split_gap + rocker_half_l) / 2;
 
 captive_btn_specs = split_rocker ? [
-    [btn1_y_center,                  btn1_len,      false, [0]],
-    [btn2_y_center - rocker_half_dy, rocker_half_l, false, [-3.0, 3.0]],
-    [btn2_y_center + rocker_half_dy, rocker_half_l, false, [-3.0, 3.0]],
-    [btn3_y_center,                  btn3_len,      false, [-3.5, 3.5]]
+    [btn1_y_center,                  btn1_len,      false, [0],           false],
+    [btn2_y_center - rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   false],
+    [btn2_y_center + rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   true ],
+    [btn3_y_center,                  btn3_len,      false, [-3.5, 3.5],   false]
 ] : [
-    [btn1_y_center, btn1_len, false, [0]],
-    [btn2_y_center, btn2_len, true,  [-9.0, 0, 9.0]],
-    [btn3_y_center, btn3_len, false, [-3.5, 3.5]]
+    [btn1_y_center, btn1_len, false, [0],            false],
+    [btn2_y_center, btn2_len, true,  [-9.0, 0, 9.0], false],
+    [btn3_y_center, btn3_len, false, [-3.5, 3.5],    false]
 ];
 
 // Flush cartridge geometry
@@ -642,13 +644,13 @@ module captive_buttons_cutouts() {
     }
 }
 
-module captive_button_cap(len_y, is_rocker = false) {
+module captive_button_cap(len_y, is_rocker = false, tactile_dot = false) {
     f_len  = len_y + 2 * c_flange_my;
     f_h    = btn_h + 2 * c_flange_mz;
     c_len  = len_y - 2 * captive_tol;
     c_h    = btn_h - 2 * captive_tol;
     stem_h = c_outer_wall + captive_cap_protr;
-    ch     = min(0.40, captive_cap_protr, c_h / 2 - 0.35);
+    ch     = min(captive_cap_chamfer, captive_cap_protr, c_h / 2 - 0.35);
 
     difference() {
         union() {
@@ -668,6 +670,11 @@ module captive_button_cap(len_y, is_rocker = false) {
                     linear_extrude(height = 0.02)
                         pill_2d(c_h - 2 * ch, c_len - 2 * ch);
             }
+
+            if (tactile_dot && captive_tactile_dot) {
+                translate([0, 0, captive_flange_t + stem_h - 0.02])
+                    cylinder(d1 = 1.15, d2 = 0.65, h = 0.34);
+            }
         }
 
         if (is_rocker) {
@@ -683,12 +690,12 @@ module captive_buttons_parts(assembled = false) {
     for (b = captive_btn_specs) {
         if (!assembled) {
             translate([outer_w + btn_boss_out + 6.5, b[0], 0])
-                captive_button_cap(b[1], b[2]);
+                captive_button_cap(b[1], b[2], b[4]);
         } else {
             color("DarkOrange")
             translate([outer_w - wall_t + captive_btn_recess, b[0], btn_z_c])
                 rotate([0, 90, 0])
-                    captive_button_cap(b[1], b[2]);
+                    captive_button_cap(b[1], b[2], b[4]);
         }
     }
 }
@@ -1207,6 +1214,9 @@ if (test_slice_mode == "hinge_latch") {
         translate([0, 34.0, -1])
             cube([outer_w + 25, 72.0, outer_h + 5]);
     }
+} else if (test_slice_mode == "buttons_only") {
+    translate([-(outer_w + btn_boss_out + 6.5), -btn2_y_center, 0])
+        external_button_parts(assembled = false);
 } else {
     full_assembly();
 }
