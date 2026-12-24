@@ -132,20 +132,19 @@ usbc_relief_w   = 12.80;
 usbc_relief_in  = 6.24;
 usbc_relief_dep = 0.00; // 0 = no floor relief recess
 
-/* [Front (-Y) Secondary Pill Cutouts] */
-front_pill_z_min_rel = 2.48;
-front_pill_z_max_rel = 5.33;
+/* [Front (-Y) Speaker Cutout] */
+front_pill_z_min_rel = 3.25;
+front_pill_z_max_rel = 5.55;
 front_pills = [
-    [15.19, 9.0],
-    [25.29, 8.4]
+    [20.90, 18.2]
 ];
 
 /* [Top (+Y) Microphone Cutouts — Aligned] */
 back_pill_z_min_rel = 3.10;
 back_pill_z_max_rel = 5.70;
 back_pills = [
-    [-14.40, 3.4],
-    [ 14.50, 3.4]
+    [-14.85, 3.4],
+    [ 14.85, 3.4]
 ];
 
 /* [Legacy Open Cutout Dimensions] */
