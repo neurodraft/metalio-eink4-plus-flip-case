@@ -7,6 +7,8 @@
 /* [Flip Orientation, Preview & Test Print] */
 // "left" = hinged on left (-X) edge | "top" = hinged on top (+Y) edge
 flip_edge       = "left"; // ["left", "top"]
+// "standard" = full 1.6mm shell (~49g) | "lightweight" = solid 0.8mm shell (~45% lighter) | "ultralight" = 0.8mm shell + ribbed 0.48mm inner panels (~52% lighter)
+shell_profile   = "standard"; // ["standard", "lightweight", "ultralight"]
 // "print" = flat on bed for STL export | "closed" = folded shut | "flipped_back" = 360° behind case
 preview_mode    = "print"; // ["print", "closed", "flipped_back"]
 // "none" = full case | "buttons" = 72mm right-wall button test | "buttons_only" = drop-in caps only | "hinge_latch" = hinge+latch test strip
@@ -164,21 +166,54 @@ $fn = 36;
 // =========================================================
 // Derived Dimensions & Hinge Kinematics
 // =========================================================
+is_thin       = (shell_profile != "standard");
+is_ultralight = (shell_profile == "ultralight");
+
+// Effective shell, bevel, hinge & grip dimensions (100% identical to v1.0.1 in "standard")
+eff_wall_t        = is_thin ? 0.80 : wall_t;
+eff_floor_t       = is_thin ? 0.80 : floor_t;
+eff_lid_t         = is_thin ? 0.80 : lid_t;
+eff_bottom_bevel  = is_thin ? 0.65 : bottom_bevel;
+eff_top_bevel     = is_thin ? 0.32 : top_bevel;
+eff_lid_bevel     = is_thin ? 0.32 : lid_bevel;
+eff_hinge_r       = is_thin ? 2.05 : hinge_r;
+eff_hinge_z       = is_thin ? 1.90 : hinge_z;
+eff_hinge_pin_r   = is_thin ? 1.10 : hinge_pin_r;
+eff_hinge_pin_h   = is_thin ? 0.95 : hinge_pin_h;
+eff_spine_chamfer = is_thin ? 0.25 : spine_chamfer;
+eff_grip_depth    = is_thin ? 0.00 : grip_depth;
+
+// Preserve exact switch & latch alignment relative to inner cavity when wall thickness changes
+y_wall_shift    = eff_wall_t - wall_t;
+eff_btn1_y      = btn1_y_center + y_wall_shift;
+eff_btn2_y      = btn2_y_center + y_wall_shift;
+eff_btn3_y      = btn3_y_center + y_wall_shift;
+eff_latch_y_bot = latch_y_bottom + y_wall_shift;
+eff_latch_y_top = latch_y_top + y_wall_shift;
+
+// Ultralight inner weight-relief pocket settings (0.48mm = 3 solid layers @ 0.16mm)
+ul_skin_t     = 0.48;
+ul_pocket_dep = max(0, eff_floor_t - ul_skin_t);
+ul_lid_dep    = max(0, eff_lid_t - ul_skin_t);
+ul_border     = 6.0;
+ul_rib_w      = 1.60;
+ul_rib_pitch  = 16.0;
+
 in_w    = dev_base_w + pla_clearance;
 in_l    = dev_base_l + pla_clearance;
 in_r    = dev_base_r + pla_clearance / 2;
 
-outer_w = in_w + 2 * wall_t;
-outer_l = in_l + 2 * wall_t;
-outer_r = in_r + wall_t;
-outer_h = floor_t + dev_total_h;
+outer_w = in_w + 2 * eff_wall_t;
+outer_l = in_l + 2 * eff_wall_t;
+outer_r = in_r + eff_wall_t;
+outer_h = eff_floor_t + dev_total_h;
 
-cavity_z_top = floor_t + dev_wall_h;
-lip_z_peak   = floor_t + lip_z_rel;
-btn_z_c      = floor_t + btn_z_rel;
+cavity_z_top = eff_floor_t + dev_wall_h;
+lip_z_peak   = eff_floor_t + lip_z_rel;
+btn_z_c      = eff_floor_t + btn_z_rel;
 
-h_offset  = hinge_r + hinge_wall_gap;
-spine_len = outer_h + lid_t - 2 * hinge_z;
+h_offset  = eff_hinge_r + hinge_wall_gap;
+spine_len = outer_h + eff_lid_t - 2 * eff_hinge_z;
 
 // Left-edge hinge coordinates
 hinge1_x       = -h_offset;
@@ -198,8 +233,8 @@ lid_y_top     = lid_y_bot + outer_l;
 
 // Active latch positions
 left_latch_ys = (latch_style == "none" || flip_edge != "left") ? [] :
-                (latch_count >= 2) ? [latch_y_bottom, latch_y_top] :
-                                     [latch_y_bottom];
+                (latch_count >= 2) ? [eff_latch_y_bot, eff_latch_y_top] :
+                                     [eff_latch_y_bot];
 
 top_latch_xs  = (latch_style == "none" || flip_edge != "top") ? [] :
                 (latch_count >= 2) ? [outer_w / 2 - top_latch_x_offset, outer_w / 2 + top_latch_x_offset] :
@@ -208,37 +243,38 @@ top_latch_xs  = (latch_style == "none" || flip_edge != "top") ? [] :
 // Elastic PLA latch parameters (~1.6% peak bending strain, safe even with device inside)
 l_drop        = (latch_style == "bevel_catch") ? 3.20 : 3.80;
 l_thick       = 0.80; // 2 solid 0.4mm perimeters for flexible PLA spring arm
-l_recess_dep  = 0.75;
+l_pad_out     = is_thin ? 0.75 : 0.00; // Local beveled latch pad on thin walls so recess never pierces wall
+l_recess_dep  = is_thin ? 0.65 : 0.75;
 l_gap         = 0.14;
 l_tooth_depth = ((latch_style == "bevel_catch") ? 0.38 : 0.44) + latch_grab_adjust;
 l_tooth_z_off = 0.90;
 
 // Shared boss & captive geometry
 c_pocket_dep = captive_flange_t + captive_btn_recess;
-c_outer_wall = wall_t + btn_boss_out - c_pocket_dep;
+c_outer_wall = eff_wall_t + btn_boss_out - c_pocket_dep;
 c_flange_my  = 0.65;
 c_flange_mz  = 0.55;
-c_boss_y0    = btn1_y_center - btn1_len / 2 - 3.4;
-c_boss_y1    = btn3_y_center + btn3_len / 2 + 3.1;
+c_boss_y0    = eff_btn1_y - btn1_len / 2 - 3.4;
+c_boss_y1    = eff_btn3_y + btn3_len / 2 + 3.1;
 
 // Active captive button list: [y_center, length, is_single_rocker, pip_tab_offsets, has_tactile_dot]
 rocker_half_l  = (btn2_len - rocker_split_gap) / 2;
 rocker_half_dy = (rocker_split_gap + rocker_half_l) / 2;
 
 captive_btn_specs = split_rocker ? [
-    [btn1_y_center,                  btn1_len,      false, [0],           false],
-    [btn2_y_center - rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   false],
-    [btn2_y_center + rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   true ],
-    [btn3_y_center,                  btn3_len,      false, [-3.5, 3.5],   false]
+    [eff_btn1_y,                  btn1_len,      false, [0],           false],
+    [eff_btn2_y - rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   false],
+    [eff_btn2_y + rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   true ],
+    [eff_btn3_y,                  btn3_len,      false, [-3.5, 3.5],   false]
 ] : [
-    [btn1_y_center, btn1_len, false, [0],            false],
-    [btn2_y_center, btn2_len, true,  [-9.0, 0, 9.0], false],
-    [btn3_y_center, btn3_len, false, [-3.5, 3.5],    false]
+    [eff_btn1_y, btn1_len, false, [0],            false],
+    [eff_btn2_y, btn2_len, true,  [-9.0, 0, 9.0], false],
+    [eff_btn3_y, btn3_len, false, [-3.5, 3.5],    false]
 ];
 
 // Flush cartridge geometry
-cart_y0      = btn1_y_center - btn1_len / 2 - 3.6;
-cart_y1      = btn3_y_center + btn3_len / 2 + 2.8;
+cart_y0      = eff_btn1_y - btn1_len / 2 - 3.6;
+cart_y1      = eff_btn3_y + btn3_len / 2 + 2.8;
 cart_len     = cart_y1 - cart_y0;
 cart_y_mid   = (cart_y0 + cart_y1) / 2;
 cart_win_h   = 4.20;
@@ -277,50 +313,50 @@ module corner_post(r, h, bb, tb) {
 module outer_shell() {
     hull() {
         translate([outer_r, outer_r, 0])
-            corner_post(outer_r, outer_h, bottom_bevel, top_bevel);
+            corner_post(outer_r, outer_h, eff_bottom_bevel, eff_top_bevel);
         translate([outer_w - outer_r, outer_r, 0])
-            corner_post(outer_r, outer_h, bottom_bevel, top_bevel);
+            corner_post(outer_r, outer_h, eff_bottom_bevel, eff_top_bevel);
         translate([outer_r, outer_l - outer_r, 0])
-            corner_post(outer_r, outer_h, bottom_bevel, top_bevel);
+            corner_post(outer_r, outer_h, eff_bottom_bevel, eff_top_bevel);
         translate([outer_w - outer_r, outer_l - outer_r, 0])
-            corner_post(outer_r, outer_h, bottom_bevel, top_bevel);
+            corner_post(outer_r, outer_h, eff_bottom_bevel, eff_top_bevel);
     }
 }
 
 module inner_cavity() {
     ib = inner_bottom_bevel;
-    bot_off = wall_t + ib;
+    bot_off = eff_wall_t + ib;
     bot_w   = in_w - 2 * ib;
     bot_l   = in_l - 2 * ib;
     bot_r   = max(0.5, in_r - ib);
 
-    lip_off = wall_t + lip_overhang;
+    lip_off = eff_wall_t + lip_overhang;
     lip_w   = outer_w - 2 * lip_off;
     lip_l   = outer_l - 2 * lip_off;
     lip_r   = max(0.5, outer_r - lip_off);
 
-    top_off = max(top_bevel + 0.55, lip_off - lip_lead_in);
+    top_off = max(eff_top_bevel + 0.55, lip_off - lip_lead_in);
     top_w   = outer_w - 2 * top_off;
     top_l   = outer_l - 2 * top_off;
     top_r   = max(0.5, outer_r - top_off);
 
     if (ib > 0.01) {
         hull() {
-            translate([bot_off, bot_off, floor_t])
+            translate([bot_off, bot_off, eff_floor_t])
                 linear_extrude(height = 0.02)
                     rounded_rect_2d(bot_w, bot_l, bot_r);
-            translate([wall_t, wall_t, floor_t + ib])
+            translate([eff_wall_t, eff_wall_t, eff_floor_t + ib])
                 linear_extrude(height = 0.02)
                     rounded_rect_2d(in_w, in_l, in_r);
         }
     }
 
-    translate([wall_t, wall_t, floor_t + ib])
-        linear_extrude(height = cavity_z_top - (floor_t + ib))
+    translate([eff_wall_t, eff_wall_t, eff_floor_t + ib])
+        linear_extrude(height = cavity_z_top - (eff_floor_t + ib))
             rounded_rect_2d(in_w, in_l, in_r);
 
     hull() {
-        translate([wall_t, wall_t, cavity_z_top - 0.01])
+        translate([eff_wall_t, eff_wall_t, cavity_z_top - 0.01])
             linear_extrude(height = 0.02)
                 rounded_rect_2d(in_w, in_l, in_r);
         translate([lip_off, lip_off, lip_z_peak])
@@ -343,10 +379,10 @@ module inner_cavity() {
 }
 
 module corner_slit(cx, cy, angle) {
-    r_start  = max(0, outer_r - wall_t - lip_overhang - 2.0);
+    r_start  = max(0, outer_r - eff_wall_t - lip_overhang - 2.0);
     r_len    = (outer_r - r_start) + 4.0;
     rad      = slit_w / 2;
-    z_bottom = max(bottom_bevel + 0.30, floor_t + slit_z_margin);
+    z_bottom = max(eff_bottom_bevel + 0.30, eff_floor_t + slit_z_margin);
 
     translate([cx, cy, 0])
         rotate([0, 0, angle])
@@ -362,7 +398,7 @@ module corner_slit(cx, cy, angle) {
 module y_wall_slot(cx, w, z_min, z_max, r, y_pos) {
     h = z_max - z_min;
     rad = min(r, w / 2 - 0.01, h / 2 - 0.01);
-    cut_depth = wall_t * 2 + 4;
+    cut_depth = eff_wall_t * 2 + 4;
     translate([cx, y_pos, (z_min + z_max) / 2])
         rotate([90, 0, 0])
             linear_extrude(height = cut_depth, center = true)
@@ -373,7 +409,7 @@ module y_wall_slot(cx, w, z_min, z_max, r, y_pos) {
 module grip_groove(x_pos, y_pos, dir_sign, z_min, z_max) {
     h = z_max - z_min;
     rad = grip_w / 2;
-    translate([x_pos + dir_sign * (grip_depth - 1.0), y_pos, (z_min + z_max) / 2])
+    translate([x_pos + dir_sign * (eff_grip_depth - 1.0), y_pos, (z_min + z_max) / 2])
         rotate([0, 90, 0])
             linear_extrude(height = 2.0, center = true)
                 hull() {
@@ -383,9 +419,9 @@ module grip_groove(x_pos, y_pos, dir_sign, z_min, z_max) {
 }
 
 module right_side_cutout() {
-    y_min = wall_t + right_cut_y_min_rel;
-    y_max = wall_t + right_cut_y_max_rel;
-    x_in  = outer_w - wall_t - right_cut_inset;
+    y_min = eff_wall_t + right_cut_y_min_rel;
+    y_max = eff_wall_t + right_cut_y_max_rel;
+    x_in  = outer_w - eff_wall_t - right_cut_inset;
     cut_l = y_max - y_min;
     cut_w = (outer_w - x_in) + 4;
     translate([x_in, y_min, -1])
@@ -395,8 +431,8 @@ module right_side_cutout() {
 }
 
 module captive_button_boss() {
-    z0 = bottom_bevel + 0.15;
-    z1 = outer_h - top_bevel - 0.15;
+    z0 = eff_bottom_bevel + 0.15;
+    z1 = outer_h - eff_top_bevel - 0.15;
     b  = btn_boss_out;
     hull() {
         translate([outer_w - 0.6, c_boss_y0, z0])
@@ -406,12 +442,41 @@ module captive_button_boss() {
     }
 }
 
+module ultralight_ribbed_pocket_cutout(x0, y0, w, l, z_bottom, depth) {
+    if (depth > 0.05) {
+        pw = w - 2 * ul_border;
+        pl = l - 2 * ul_border;
+        pr = max(1.0, outer_r - ul_border);
+        cx = x0 + w / 2;
+        cy = y0 + l / 2;
+        diag_span = pw + pl;
+
+        translate([0, 0, z_bottom])
+            linear_extrude(height = depth + 0.10)
+                difference() {
+                    translate([x0 + ul_border, y0 + ul_border])
+                        rounded_rect_2d(pw, pl, pr);
+
+                    // Diagonal 45-deg stiffening grid ribs (support-free, high torsional stiffness)
+                    translate([cx, cy]) {
+                        for (ang = [45, -45]) {
+                            rotate([0, 0, ang])
+                                for (d = [-diag_span / 2 : ul_rib_pitch : diag_span / 2]) {
+                                    translate([d, 0])
+                                        square([ul_rib_w, diag_span], center = true);
+                                }
+                        }
+                    }
+                }
+    }
+}
+
 // =========================================================
 // Option 2: Print-in-Place Captive Dovetail Buttons ("pip_captive")
 // =========================================================
 
 module pip_dovetail_2d(y_c, len_y, extend_ends = false) {
-    x0     = outer_w - wall_t + pip_btn_recess;
+    x0     = outer_w - eff_wall_t + pip_btn_recess;
     x_fl   = x0 + 0.60;
     x_tap  = x_fl + pip_dovetail;
     x_boss = outer_w + btn_boss_out;
@@ -456,7 +521,7 @@ module pip_captive_cutouts() {
 }
 
 module pip_captive_buttons() {
-    x_tab = outer_w - wall_t + pip_btn_recess + 0.55;
+    x_tab = outer_w - eff_wall_t + pip_btn_recess + 0.55;
 
     for (b = captive_btn_specs) {
         yc = b[0]; ly = b[1]; is_rocker = b[2]; tab_offs = b[3];
@@ -497,21 +562,22 @@ module pip_captive_buttons() {
 // =========================================================
 
 module cartridge_bay_cutout() {
-    x_in   = outer_w - wall_t;
+    x_in   = outer_w - eff_wall_t;
+    fl_t   = min(cart_flange_t, eff_wall_t * 0.55);
     fl_len = cart_len + 2 * cart_fl_my + 2 * cart_tol;
     fl_h   = cart_win_h + 2 * cart_fl_mz + 2 * cart_tol;
     z_fl0  = btn_z_c - fl_h / 2;
 
-    translate([x_in + cart_flange_t - 0.2, cart_y_mid, btn_z_c])
+    translate([x_in + fl_t - 0.2, cart_y_mid, btn_z_c])
         rotate([0, 90, 0])
-            linear_extrude(height = wall_t + 1.5)
+            linear_extrude(height = eff_wall_t + 1.5)
                 offset(r = 0.6) offset(r = -0.6)
                     square([cart_win_h + 2 * cart_tol, cart_len + 2 * cart_tol], center = true);
 
     hull() {
         translate([x_in - 0.8, cart_y_mid - fl_len / 2, z_fl0])
-            cube([cart_flange_t + 0.8, fl_len, fl_h]);
-        translate([x_in - 0.8, cart_y_mid - fl_len / 2, z_fl0 + fl_h + cart_flange_t])
+            cube([fl_t + 0.8, fl_len, fl_h]);
+        translate([x_in - 0.8, cart_y_mid - fl_len / 2, z_fl0 + fl_h + fl_t])
             cube([0.1, fl_len, 0.05]);
     }
 }
@@ -523,15 +589,15 @@ module cart_slit_cut(y_anchor, y_free, arm_h) {
     x0  = -arm_h / 2 - g;
     x1  =  arm_h / 2;
 
-    translate([x0, y0, -1]) cube([g, y1 - y0, wall_t + 2]);
-    translate([x1, y0, -1]) cube([g, y1 - y0, wall_t + 2]);
+    translate([x0, y0, -1]) cube([g, y1 - y0, eff_wall_t + 2]);
+    translate([x1, y0, -1]) cube([g, y1 - y0, eff_wall_t + 2]);
 
     ys = (y_free > y_anchor) ? y_free - g : y_free;
-    translate([x0, ys, -1]) cube([arm_h + 2 * g, g, wall_t + 2]);
+    translate([x0, ys, -1]) cube([arm_h + 2 * g, g, eff_wall_t + 2]);
 
-    if (wall_t > cart_flex_t + 0.05) {
+    if (eff_wall_t > cart_flex_t + 0.05) {
         translate([x0, y0, -0.5])
-            cube([arm_h + 2 * g, y1 - y0, wall_t - cart_flex_t + 0.5]);
+            cube([arm_h + 2 * g, y1 - y0, eff_wall_t - cart_flex_t + 0.5]);
     }
 }
 
@@ -546,29 +612,30 @@ module cart_ridge_pad(yc_local, len_y, pad_h, z_start, depth) {
 }
 
 module button_cartridge_part() {
-    b1_y = btn1_y_center - cart_y_mid;
-    b2_y = btn2_y_center - cart_y_mid;
-    b3_y = btn3_y_center - cart_y_mid;
+    b1_y = eff_btn1_y - cart_y_mid;
+    b2_y = eff_btn2_y - cart_y_mid;
+    b3_y = eff_btn3_y - cart_y_mid;
 
     arm_h  = 2.60;
+    fl_t   = min(cart_flange_t, eff_wall_t * 0.55);
     fl_len = cart_len + 2 * cart_fl_my;
     fl_h   = cart_win_h + 2 * cart_fl_mz;
 
     union() {
         difference() {
             union() {
-                linear_extrude(height = cart_flange_t)
+                linear_extrude(height = fl_t)
                     offset(r = 0.5) offset(r = -0.5)
                         square([fl_h, fl_len], center = true);
 
-                translate([0, 0, cart_flange_t - 0.05])
-                    linear_extrude(height = wall_t - cart_flange_t + 0.05)
+                translate([0, 0, fl_t - 0.05])
+                    linear_extrude(height = eff_wall_t - fl_t + 0.05)
                         offset(r = 0.55) offset(r = -0.55)
                             square([cart_win_h, cart_len], center = true);
 
                 for (sy = [-1, 1]) {
-                    translate([0, sy * (cart_len / 2 + 0.06), cart_flange_t + (wall_t - cart_flange_t) / 2])
-                        cube([2.2, 0.22, 0.65], center = true);
+                    translate([0, sy * (cart_len / 2 + 0.06), fl_t + (eff_wall_t - fl_t) / 2])
+                        cube([2.2, 0.22, min(0.65, eff_wall_t - fl_t)], center = true);
                 }
             }
 
@@ -583,13 +650,13 @@ module button_cartridge_part() {
             cart_slit_cut(b3_y + btn3_len / 2 + 0.3, b3_y - btn3_len / 2 - 0.3, arm_h);
         }
 
-        cart_ridge_pad(b1_y, btn1_len - 0.8, arm_h - 0.1, wall_t - 0.05, cart_outer_bump + 0.05);
+        cart_ridge_pad(b1_y, btn1_len - 0.8, arm_h - 0.1, eff_wall_t - 0.05, cart_outer_bump + 0.05);
 
         arm_half = btn2_len / 4;
-        cart_ridge_pad(b2_y - arm_half - 0.5, btn2_len / 2 - 2.4, arm_h - 0.1, wall_t - 0.05, cart_outer_bump + 0.05);
-        cart_ridge_pad(b2_y + arm_half + 0.5, btn2_len / 2 - 2.4, arm_h - 0.1, wall_t - 0.05, cart_outer_bump + 0.05);
+        cart_ridge_pad(b2_y - arm_half - 0.5, btn2_len / 2 - 2.4, arm_h - 0.1, eff_wall_t - 0.05, cart_outer_bump + 0.05);
+        cart_ridge_pad(b2_y + arm_half + 0.5, btn2_len / 2 - 2.4, arm_h - 0.1, eff_wall_t - 0.05, cart_outer_bump + 0.05);
 
-        cart_ridge_pad(b3_y, btn3_len - 1.0, arm_h - 0.1, wall_t - 0.05, cart_outer_bump + 0.05);
+        cart_ridge_pad(b3_y, btn3_len - 1.0, arm_h - 0.1, eff_wall_t - 0.05, cart_outer_bump + 0.05);
 
         for (pad = [
             [b1_y,                  btn1_len - 2.2],
@@ -598,7 +665,7 @@ module button_cartridge_part() {
             [b3_y - 1.0,            btn3_len - 5.0]
         ]) {
             translate([-(arm_h - 0.4) / 2, pad[0] - pad[1] / 2, 0.25])
-                cube([arm_h - 0.4, pad[1], max(0.1, wall_t - cart_flex_t - 0.20)]);
+                cube([arm_h - 0.4, pad[1], max(0.1, eff_wall_t - cart_flex_t - 0.20)]);
         }
     }
 }
@@ -609,7 +676,7 @@ module button_cartridge_placed(assembled = false) {
             button_cartridge_part();
     } else {
         color("DarkOrange")
-        translate([outer_w - wall_t, cart_y_mid, btn_z_c])
+        translate([outer_w - eff_wall_t, cart_y_mid, btn_z_c])
             rotate([0, 90, 0])
                 button_cartridge_part();
     }
@@ -620,7 +687,7 @@ module button_cartridge_placed(assembled = false) {
 // =========================================================
 
 module captive_button_pocket(y_c, len_y) {
-    x_in  = outer_w - wall_t;
+    x_in  = outer_w - eff_wall_t;
     p_len = len_y + 2 * c_flange_my + 0.55;
     p_h   = btn_h + 2 * c_flange_mz + 0.80;
     z_bot = btn_z_c - p_h / 2;
@@ -693,7 +760,7 @@ module captive_buttons_parts(assembled = false) {
                 captive_button_cap(b[1], b[2], b[4]);
         } else {
             color("DarkOrange")
-            translate([outer_w - wall_t + captive_btn_recess, b[0], btn_z_c])
+            translate([outer_w - eff_wall_t + captive_btn_recess, b[0], btn_z_c])
                 rotate([0, 90, 0])
                     captive_button_cap(b[1], b[2], b[4]);
         }
@@ -715,52 +782,62 @@ module button_pad(x_base, depth, y_c, len_y, h_z) {
 }
 
 module flex_arm_cutout(y_anchor, y_free) {
-    y0  = min(y_anchor, y_free);
-    y1  = max(y_anchor, y_free);
-    gap = btn_slot_gap;
-    z_bot = btn_z_c - btn_h / 2 - gap;
-    z_top = btn_z_c + btn_h / 2;
+    y0     = min(y_anchor, y_free);
+    y1     = max(y_anchor, y_free);
+    gap    = btn_slot_gap;
+    flex_t = min(btn_flex_t, eff_wall_t);
+    z_bot  = btn_z_c - btn_h / 2 - gap;
+    z_top  = btn_z_c + btn_h / 2;
 
-    translate([outer_w - wall_t - 0.6, y0, z_bot])
-        cube([wall_t - btn_flex_t + 0.6, y1 - y0, btn_h + 2 * gap]);
-    translate([outer_w - wall_t - 0.6, y0, z_bot])
-        cube([wall_t + 1.4, y1 - y0, gap]);
-    translate([outer_w - wall_t - 0.6, y0, z_top])
-        cube([wall_t + 1.4, y1 - y0, gap]);
+    if (eff_wall_t > flex_t + 0.05) {
+        translate([outer_w - eff_wall_t - 0.6, y0, z_bot])
+            cube([eff_wall_t - flex_t + 0.6, y1 - y0, btn_h + 2 * gap]);
+    }
+    translate([outer_w - eff_wall_t - 0.6, y0, z_bot])
+        cube([eff_wall_t + 1.4, y1 - y0, gap]);
+    translate([outer_w - eff_wall_t - 0.6, y0, z_top])
+        cube([eff_wall_t + 1.4, y1 - y0, gap]);
 
     ys = (y_free > y_anchor) ? y_free - gap : y_free;
-    translate([outer_w - wall_t - 0.6, ys, z_bot])
-        cube([wall_t + 1.4, gap, btn_h + 2 * gap]);
+    translate([outer_w - eff_wall_t - 0.6, ys, z_bot])
+        cube([eff_wall_t + 1.4, gap, btn_h + 2 * gap]);
 }
 
 module right_buttons_cutouts() {
-    b1_free   = btn1_y_center + btn1_len / 2 + 0.4;
+    b1_free   = eff_btn1_y + btn1_len / 2 + 0.4;
     b1_anchor = b1_free - btn1_flex_len;
     flex_arm_cutout(b1_anchor, b1_free);
 
     rocker_web = 2.40;
-    flex_arm_cutout(btn2_y_center - rocker_web / 2, btn2_y_center - btn2_len / 2 - 0.4);
-    flex_arm_cutout(btn2_y_center + rocker_web / 2, btn2_y_center + btn2_len / 2 + 0.4);
+    flex_arm_cutout(eff_btn2_y - rocker_web / 2, eff_btn2_y - btn2_len / 2 - 0.4);
+    flex_arm_cutout(eff_btn2_y + rocker_web / 2, eff_btn2_y + btn2_len / 2 + 0.4);
 
-    flex_arm_cutout(btn3_y_center + btn3_len / 2 + 0.4, btn3_y_center - btn3_len / 2 - 0.4);
+    flex_arm_cutout(eff_btn3_y + btn3_len / 2 + 0.4, eff_btn3_y - btn3_len / 2 - 0.4);
 }
 
 module right_buttons_additions() {
-    x_flex_in   = outer_w - btn_flex_t;
-    plunger_dep = (wall_t - btn_flex_t) + btn_plunger_reach;
+    flex_t      = min(btn_flex_t, eff_wall_t);
+    x_flex_in   = outer_w - flex_t;
+    plunger_dep = max(0, (eff_wall_t - flex_t) + btn_plunger_reach);
     ph          = btn_h - 0.30;
 
-    button_pad(outer_w - 0.05, btn_outer_bump + 0.05, btn1_y_center, btn1_len - 0.8, btn_h - 0.1);
-    button_pad(x_flex_in + 0.05, -(plunger_dep + 0.05), btn1_y_center, btn1_len - 2.0, ph);
+    button_pad(outer_w - 0.05, btn_outer_bump + 0.05, eff_btn1_y, btn1_len - 0.8, btn_h - 0.1);
+    if (plunger_dep > 0.05) {
+        button_pad(x_flex_in + 0.05, -(plunger_dep + 0.05), eff_btn1_y, btn1_len - 2.0, ph);
+    }
 
     arm_half = btn2_len / 4;
-    button_pad(outer_w - 0.05, btn_outer_bump + 0.05, btn2_y_center - arm_half - 0.5, btn2_len / 2 - 2.6, btn_h - 0.1);
-    button_pad(outer_w - 0.05, btn_outer_bump + 0.05, btn2_y_center + arm_half + 0.5, btn2_len / 2 - 2.6, btn_h - 0.1);
-    button_pad(x_flex_in + 0.05, -(plunger_dep + 0.05), btn2_y_center - arm_half - 1.5, 6.0, ph);
-    button_pad(x_flex_in + 0.05, -(plunger_dep + 0.05), btn2_y_center + arm_half + 1.5, 6.0, ph);
+    button_pad(outer_w - 0.05, btn_outer_bump + 0.05, eff_btn2_y - arm_half - 0.5, btn2_len / 2 - 2.6, btn_h - 0.1);
+    button_pad(outer_w - 0.05, btn_outer_bump + 0.05, eff_btn2_y + arm_half + 0.5, btn2_len / 2 - 2.6, btn_h - 0.1);
+    if (plunger_dep > 0.05) {
+        button_pad(x_flex_in + 0.05, -(plunger_dep + 0.05), eff_btn2_y - arm_half - 1.5, 6.0, ph);
+        button_pad(x_flex_in + 0.05, -(plunger_dep + 0.05), eff_btn2_y + arm_half + 1.5, 6.0, ph);
+    }
 
-    button_pad(outer_w - 0.05, btn_outer_bump + 0.05, btn3_y_center, btn3_len - 1.2, btn_h - 0.1);
-    button_pad(x_flex_in + 0.05, -(plunger_dep + 0.05), btn3_y_center - 1.0, btn3_len - 5.0, ph);
+    button_pad(outer_w - 0.05, btn_outer_bump + 0.05, eff_btn3_y, btn3_len - 1.2, btn_h - 0.1);
+    if (plunger_dep > 0.05) {
+        button_pad(x_flex_in + 0.05, -(plunger_dep + 0.05), eff_btn3_y - 1.0, btn3_len - 5.0, ph);
+    }
 }
 
 // =========================================================
@@ -769,11 +846,11 @@ module right_buttons_additions() {
 
 module barrel_segment(x_axis, y0, y1) {
     intersection() {
-        translate([x_axis, y0, hinge_z])
+        translate([x_axis, y0, eff_hinge_z])
             rotate([-90, 0, 0])
-                cylinder(r = hinge_r, h = y1 - y0);
-        translate([x_axis - hinge_r - 1, y0 - 1, 0])
-            cube([2 * hinge_r + 2, (y1 - y0) + 2, hinge_z + hinge_r + 1]);
+                cylinder(r = eff_hinge_r, h = y1 - y0);
+        translate([x_axis - eff_hinge_r - 1, y0 - 1, 0])
+            cube([2 * eff_hinge_r + 2, (y1 - y0) + 2, eff_hinge_z + eff_hinge_r + 1]);
     }
 }
 
@@ -789,7 +866,7 @@ module canonical_outer_knuckles(x_axis, web_x_target, h_len, n_knuckles) {
                 x_min = min(x_axis, web_x_target);
                 x_max = max(x_axis, web_x_target);
                 translate([x_min, y0, 0])
-                    cube([x_max - x_min, y1 - y0, lid_t]);
+                    cube([x_max - x_min, y1 - y0, eff_lid_t]);
             }
         }
 
@@ -797,16 +874,16 @@ module canonical_outer_knuckles(x_axis, web_x_target, h_len, n_knuckles) {
             ym0 = i * k_step + hinge_gap / 2;
             ym1 = (i + 1) * k_step - hinge_gap / 2;
 
-            translate([x_axis, ym0 + 0.05, hinge_z])
+            translate([x_axis, ym0 + 0.05, eff_hinge_z])
                 rotate([90, 0, 0])
-                    cylinder(r1 = hinge_pin_r + hinge_tol + 0.05,
+                    cylinder(r1 = eff_hinge_pin_r + hinge_tol + 0.05,
                              r2 = 0.25,
-                             h  = hinge_pin_h + hinge_tol + 0.45);
-            translate([x_axis, ym1 - 0.05, hinge_z])
+                             h  = eff_hinge_pin_h + hinge_tol + 0.45);
+            translate([x_axis, ym1 - 0.05, eff_hinge_z])
                 rotate([-90, 0, 0])
-                    cylinder(r1 = hinge_pin_r + hinge_tol + 0.05,
+                    cylinder(r1 = eff_hinge_pin_r + hinge_tol + 0.05,
                              r2 = 0.25,
-                             h  = hinge_pin_h + hinge_tol + 0.45);
+                             h  = eff_hinge_pin_h + hinge_tol + 0.45);
         }
     }
 }
@@ -820,23 +897,23 @@ module canonical_spine(h_len, n_knuckles) {
                 y1 = (i + 1) * k_step - hinge_gap / 2;
                 barrel_segment(x_axis, y0, y1);
 
-                translate([x_axis, y0 + 0.05, hinge_z])
+                translate([x_axis, y0 + 0.05, eff_hinge_z])
                     rotate([90, 0, 0])
-                        cylinder(r1 = hinge_pin_r, r2 = 0.25, h = hinge_pin_h + 0.05);
-                translate([x_axis, y1 - 0.05, hinge_z])
+                        cylinder(r1 = eff_hinge_pin_r, r2 = 0.25, h = eff_hinge_pin_h + 0.05);
+                translate([x_axis, y1 - 0.05, eff_hinge_z])
                     rotate([-90, 0, 0])
-                        cylinder(r1 = hinge_pin_r, r2 = 0.25, h = hinge_pin_h + 0.05);
+                        cylinder(r1 = eff_hinge_pin_r, r2 = 0.25, h = eff_hinge_pin_h + 0.05);
             }
         }
 
-        bar_x0 = hinge2_x + hinge_r + hinge_wall_gap;
-        bar_x1 = hinge1_x - hinge_r - hinge_wall_gap;
-        if (bar_x1 > bar_x0 + 2 * spine_chamfer + 0.2) {
+        bar_x0 = hinge2_x + eff_hinge_r + hinge_wall_gap;
+        bar_x1 = hinge1_x - eff_hinge_r - hinge_wall_gap;
+        if (bar_x1 > bar_x0 + 2 * eff_spine_chamfer + 0.2) {
             hull() {
-                translate([bar_x0 + spine_chamfer, 0, 0])
-                    cube([bar_x1 - bar_x0 - 2 * spine_chamfer, h_len, 0.05]);
-                translate([bar_x0, 0, spine_chamfer])
-                    cube([bar_x1 - bar_x0, h_len, lid_t - spine_chamfer]);
+                translate([bar_x0 + eff_spine_chamfer, 0, 0])
+                    cube([bar_x1 - bar_x0 - 2 * eff_spine_chamfer, h_len, 0.05]);
+                translate([bar_x0, 0, eff_spine_chamfer])
+                    cube([bar_x1 - bar_x0, h_len, eff_lid_t - eff_spine_chamfer]);
             }
         }
 
@@ -844,7 +921,7 @@ module canonical_spine(h_len, n_knuckles) {
             y0 = i * k_step + hinge_gap / 2;
             y1 = (i + 1) * k_step - hinge_gap / 2;
             translate([hinge2_x, y0, 0])
-                cube([hinge1_x - hinge2_x, y1 - y0, lid_t]);
+                cube([hinge1_x - hinge2_x, y1 - y0, eff_lid_t]);
         }
     }
 }
@@ -873,34 +950,51 @@ module spine_assembly() {
 // =========================================================
 
 module lid_plate_at(x0, y0) {
-    hull() {
-        translate([x0, y0, 0])
-            linear_extrude(height = 0.05)
-                offset(r = -lid_bevel)
+    difference() {
+        hull() {
+            translate([x0, y0, 0])
+                linear_extrude(height = 0.05)
+                    offset(r = -eff_lid_bevel)
+                        rounded_rect_2d(outer_w, outer_l, outer_r);
+            translate([x0, y0, eff_lid_bevel])
+                linear_extrude(height = eff_lid_t - eff_lid_bevel)
                     rounded_rect_2d(outer_w, outer_l, outer_r);
-        translate([x0, y0, lid_bevel])
-            linear_extrude(height = lid_t - lid_bevel)
-                rounded_rect_2d(outer_w, outer_l, outer_r);
+        }
+        if (is_ultralight) {
+            ultralight_ribbed_pocket_cutout(x0, y0, outer_w, outer_l, ul_skin_t, ul_lid_dep);
+        }
     }
 }
 
 module left_flip_latch_clip(ly) {
-    x_inner = lid_x_left + l_recess_dep - l_gap;
+    x_edge  = lid_x_left - l_pad_out;
+    x_inner = x_edge + l_recess_dep - l_gap;
     x_outer = x_inner - l_thick;
-    z_tip   = lid_t + l_drop;
+    z_tip   = eff_lid_t + l_drop;
     z_apex  = z_tip - l_tooth_z_off;
     z_base  = z_apex - l_tooth_depth;
 
     union() {
-        hull() {
-            translate([lid_x_left, ly - latch_w / 2, lid_bevel])
-                cube([l_thick, latch_w, 0.1]);
-            translate([x_outer, ly - latch_w / 2, lid_t])
-                cube([l_thick, latch_w, 0.1]);
+        if (l_pad_out > 0.01) {
+            // Support-free flat-on-bed lid tab under the outward-shifted latch arm
+            tab_w = (lid_x_left + 1.0) - x_outer;
+            hull() {
+                translate([x_outer + eff_lid_bevel, ly - latch_w / 2 + eff_lid_bevel, 0])
+                    cube([tab_w - eff_lid_bevel, latch_w - 2 * eff_lid_bevel, 0.05]);
+                translate([x_outer, ly - latch_w / 2, eff_lid_bevel])
+                    cube([tab_w, latch_w, eff_lid_t - eff_lid_bevel]);
+            }
+        } else {
+            hull() {
+                translate([lid_x_left, ly - latch_w / 2, eff_lid_bevel])
+                    cube([l_thick, latch_w, 0.1]);
+                translate([x_outer, ly - latch_w / 2, eff_lid_t])
+                    cube([l_thick, latch_w, 0.1]);
+            }
         }
 
         hull() {
-            translate([x_outer, ly - latch_w / 2, lid_t - 0.05])
+            translate([x_outer, ly - latch_w / 2, eff_lid_t - 0.05])
                 cube([l_thick, latch_w, l_drop - 0.45]);
             translate([x_outer + 0.20, ly - latch_w / 2 + 0.5, z_tip - 0.1])
                 cube([l_thick - 0.20, latch_w - 1.0, 0.1]);
@@ -919,21 +1013,34 @@ module left_flip_latch_clip(ly) {
 }
 
 module top_flip_latch_clip(lx) {
-    y_inner = lid_y_top - l_recess_dep + l_gap;
-    z_tip   = lid_t + l_drop;
+    y_edge  = lid_y_top + l_pad_out;
+    y_inner = y_edge - l_recess_dep + l_gap;
+    z_tip   = eff_lid_t + l_drop;
     z_apex  = z_tip - l_tooth_z_off;
     z_base  = z_apex - l_tooth_depth;
 
     union() {
-        hull() {
-            translate([lx - latch_w / 2, lid_y_top - l_thick, lid_bevel])
-                cube([latch_w, l_thick, 0.1]);
-            translate([lx - latch_w / 2, y_inner, lid_t])
-                cube([latch_w, l_thick, 0.1]);
+        if (l_pad_out > 0.01) {
+            // Support-free flat-on-bed lid tab under the outward-shifted latch arm
+            y_outer = y_inner + l_thick;
+            tab_l   = y_outer - (lid_y_top - 1.0);
+            hull() {
+                translate([lx - latch_w / 2 + eff_lid_bevel, lid_y_top - 1.0, 0])
+                    cube([latch_w - 2 * eff_lid_bevel, tab_l - eff_lid_bevel, 0.05]);
+                translate([lx - latch_w / 2, lid_y_top - 1.0, eff_lid_bevel])
+                    cube([latch_w, tab_l, eff_lid_t - eff_lid_bevel]);
+            }
+        } else {
+            hull() {
+                translate([lx - latch_w / 2, lid_y_top - l_thick, eff_lid_bevel])
+                    cube([latch_w, l_thick, 0.1]);
+                translate([lx - latch_w / 2, y_inner, eff_lid_t])
+                    cube([latch_w, l_thick, 0.1]);
+            }
         }
 
         hull() {
-            translate([lx - latch_w / 2, y_inner, lid_t - 0.05])
+            translate([lx - latch_w / 2, y_inner, eff_lid_t - 0.05])
                 cube([latch_w, l_thick, l_drop - 0.45]);
             translate([lx - latch_w / 2 + 0.5, y_inner, z_tip - 0.1])
                 cube([latch_w - 1.0, l_thick - 0.20, 0.1]);
@@ -978,10 +1085,41 @@ module lid_assembly() {
 // Main Case Assembly
 // =========================================================
 
+module case_latch_pad_right(ly) {
+    if (l_pad_out > 0.01) {
+        b  = l_pad_out;
+        pw = latch_w + 2.80;
+        z0 = outer_h - l_drop - 1.50;
+        z1 = outer_h - eff_top_bevel;
+        hull() {
+            translate([outer_w - 0.50, ly - pw / 2, z0])
+                cube([0.55, pw, z1 - z0]);
+            translate([outer_w + b - 0.05, ly - pw / 2 + b, z0 + b])
+                cube([0.05, pw - 2 * b, (z1 - z0) - b]);
+        }
+    }
+}
+
+module case_latch_pad_bottom(lx) {
+    if (l_pad_out > 0.01) {
+        b  = l_pad_out;
+        pw = latch_w + 2.80;
+        z0 = outer_h - l_drop - 1.50;
+        z1 = outer_h - eff_top_bevel;
+        hull() {
+            translate([lx - pw / 2, -0.05, z0])
+                cube([pw, 0.55, z1 - z0]);
+            translate([lx - pw / 2 + b, -b, z0 + b])
+                cube([pw - 2 * b, 0.05, (z1 - z0) - b]);
+        }
+    }
+}
+
 module case_latch_recess_right(ly) {
     rec_w    = latch_w + 0.70;
     rec_h    = l_drop + 0.30;
-    x_back   = outer_w - l_recess_dep;
+    x_face   = outer_w + l_pad_out;
+    x_back   = x_face - l_recess_dep;
     z_tip_c  = outer_h - l_drop;
     z_apex_c = z_tip_c + l_tooth_z_off;
     z_base_c = z_apex_c + l_tooth_depth;
@@ -990,7 +1128,7 @@ module case_latch_recess_right(ly) {
     hull() {
         translate([x_back, ly - rec_w / 2, outer_h - rec_h])
             cube([l_recess_dep + 1.0, rec_w, rec_h + 1.0]);
-        translate([outer_w, ly - rec_w / 2, outer_h - rec_h - l_recess_dep])
+        translate([x_face, ly - rec_w / 2, outer_h - rec_h - l_recess_dep])
             cube([1.0, rec_w, 0.1]);
     }
 
@@ -1008,16 +1146,17 @@ module case_latch_recess_right(ly) {
 module case_latch_recess_bottom(lx) {
     rec_w    = latch_w + 0.70;
     rec_h    = l_drop + 0.30;
-    y_back   = l_recess_dep;
+    y_face   = -l_pad_out;
+    y_back   = y_face + l_recess_dep;
     z_tip_c  = outer_h - l_drop;
     z_apex_c = z_tip_c + l_tooth_z_off;
     z_base_c = z_apex_c + l_tooth_depth;
     y_notch  = y_back + (l_tooth_depth - l_gap) + 0.08;
 
     hull() {
-        translate([lx - rec_w / 2, -1.0, outer_h - rec_h])
+        translate([lx - rec_w / 2, y_face - 1.0, outer_h - rec_h])
             cube([rec_w, l_recess_dep + 1.0, rec_h + 1.0]);
-        translate([lx - rec_w / 2, -1.0, outer_h - rec_h - l_recess_dep])
+        translate([lx - rec_w / 2, y_face - 1.0, outer_h - rec_h - l_recess_dep])
             cube([rec_w, 1.0, 0.1]);
     }
 
@@ -1041,16 +1180,26 @@ module case_assembly() {
                 outer_shell();
                 place_on_hinge_edge()
                     canonical_outer_knuckles(
-                        hinge1_x, max(wall_t * 0.65, bottom_bevel + 0.60),
+                        hinge1_x, max(eff_wall_t * 0.65, eff_bottom_bevel + 0.60),
                         flip_edge == "left" ? left_hinge_len      : top_hinge_len,
                         flip_edge == "left" ? left_hinge_knuckles : top_hinge_knuckles
                     );
                 if (uses_boss) {
                     captive_button_boss();
                 }
+                for (ly = left_latch_ys) {
+                    case_latch_pad_right(ly);
+                }
+                for (lx = top_latch_xs) {
+                    case_latch_pad_bottom(lx);
+                }
             }
 
             inner_cavity();
+
+            if (is_ultralight) {
+                ultralight_ribbed_pocket_cutout(0, 0, outer_w, outer_l, ul_skin_t, ul_pocket_dep);
+            }
 
             if (enable_relief_slits) {
                 corner_slit(outer_r,           outer_l - outer_r, 135);
@@ -1062,22 +1211,22 @@ module case_assembly() {
             }
 
             y_wall_slot(outer_w / 2, usbc_w,
-                        floor_t + usbc_z_min_rel, floor_t + usbc_z_max_rel,
+                        eff_floor_t + usbc_z_min_rel, eff_floor_t + usbc_z_max_rel,
                         usbc_r, 0);
             if (usbc_relief_dep > 0) {
-                translate([(outer_w - usbc_relief_w) / 2, -1, floor_t - usbc_relief_dep])
-                    cube([usbc_relief_w, wall_t + usbc_relief_in + 1, usbc_relief_dep + 0.5]);
+                translate([(outer_w - usbc_relief_w) / 2, -1, eff_floor_t - usbc_relief_dep])
+                    cube([usbc_relief_w, eff_wall_t + usbc_relief_in + 1, usbc_relief_dep + 0.5]);
             }
 
             for (p = front_pills) {
-                z1 = floor_t + front_pill_z_min_rel;
-                z2 = floor_t + front_pill_z_max_rel;
+                z1 = eff_floor_t + front_pill_z_min_rel;
+                z2 = eff_floor_t + front_pill_z_max_rel;
                 y_wall_slot(outer_w / 2 + p[0], p[1], z1, z2, (z2 - z1) / 2, 0);
             }
 
             for (p = back_pills) {
-                z1 = floor_t + back_pill_z_min_rel;
-                z2 = floor_t + back_pill_z_max_rel;
+                z1 = eff_floor_t + back_pill_z_min_rel;
+                z2 = eff_floor_t + back_pill_z_max_rel;
                 y_wall_slot(outer_w / 2 + p[0], p[1], z1, z2, (z2 - z1) / 2, outer_l);
             }
 
@@ -1100,9 +1249,9 @@ module case_assembly() {
                 case_latch_recess_bottom(lx);
             }
 
-            if (enable_grips) {
-                gz_min   = bottom_bevel + grip_z_margin;
-                gz_max   = outer_h - top_bevel - grip_z_top_margin;
+            if (enable_grips && eff_grip_depth > 0.01) {
+                gz_min   = eff_bottom_bevel + grip_z_margin;
+                gz_max   = outer_h - eff_top_bevel - grip_z_top_margin;
                 gy_start = outer_r + grip_y_margin;
                 gy_end   = outer_l - outer_r - grip_y_margin;
                 if (gz_max > gz_min + grip_w) {
@@ -1163,31 +1312,31 @@ module full_assembly() {
     } else if (preview_mode == "closed") {
         external_button_parts(assembled = true);
         if (flip_edge == "left") {
-            rotate_about_y(hinge1_x, hinge_z, 90) {
+            rotate_about_y(hinge1_x, eff_hinge_z, 90) {
                 spine_assembly();
-                rotate_about_y(hinge2_x, hinge_z, 90)
+                rotate_about_y(hinge2_x, eff_hinge_z, 90)
                     lid_assembly();
             }
         } else {
-            rotate_about_x(hinge1_y, hinge_z, 90) {
+            rotate_about_x(hinge1_y, eff_hinge_z, 90) {
                 spine_assembly();
-                rotate_about_x(hinge2_y, hinge_z, 90)
+                rotate_about_x(hinge2_y, eff_hinge_z, 90)
                     lid_assembly();
             }
         }
     } else if (preview_mode == "flipped_back") {
         external_button_parts(assembled = true);
-        ang1 = -asin((2 * hinge_z) / spine_len);
+        ang1 = -asin((2 * eff_hinge_z) / spine_len);
         if (flip_edge == "left") {
-            rotate_about_y(hinge1_x, hinge_z, ang1) {
+            rotate_about_y(hinge1_x, eff_hinge_z, ang1) {
                 spine_assembly();
-                rotate_about_y(hinge2_x, hinge_z, -180 - ang1)
+                rotate_about_y(hinge2_x, eff_hinge_z, -180 - ang1)
                     lid_assembly();
             }
         } else {
-            rotate_about_x(hinge1_y, hinge_z, ang1) {
+            rotate_about_x(hinge1_y, eff_hinge_z, ang1) {
                 spine_assembly();
-                rotate_about_x(hinge2_y, hinge_z, -180 - ang1)
+                rotate_about_x(hinge2_y, eff_hinge_z, -180 - ang1)
                     lid_assembly();
             }
         }
@@ -1215,7 +1364,7 @@ if (test_slice_mode == "hinge_latch") {
             cube([outer_w + 25, 72.0, outer_h + 5]);
     }
 } else if (test_slice_mode == "buttons_only") {
-    translate([-(outer_w + btn_boss_out + 6.5), -btn2_y_center, 0])
+    translate([-(outer_w + btn_boss_out + 6.5), -eff_btn2_y, 0])
         external_button_parts(assembled = false);
 } else {
     full_assembly();
