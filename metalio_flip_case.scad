@@ -27,13 +27,16 @@ btn_z_rel          = 4.10;  // Button center height above inner floor
 btn_h              = 2.80;  // Pill window height (Z)
 
 // Drop-in Captive Cap settings ("captive_buttons")
-btn_boss_out        = 1.25;  // Local beveled swell on right wall (gives extra inner depth)
-captive_tol         = 0.30;  // Radial sliding clearance around each cap
-captive_flange_t    = 0.80;  // Rear retaining flange thickness (5 layers @ 0.16mm)
-captive_btn_recess  = 0.40;  // Inner recess clearance so reader switches don't pre-press caps
-captive_cap_protr   = 0.75;  // Tactile protrusion past outer boss
-captive_cap_chamfer = 0.30;  // Tip chamfer on outer face of each cap
-captive_tactile_dot = true;  // Raised 0.32mm tactile index dot on upper split-rocker cap
+btn_boss_out            = 1.25;  // Local beveled swell on right wall (gives extra inner depth)
+captive_tol             = 0.30;  // Radial sliding clearance around each cap
+captive_flange_t        = 0.80;  // Rear retaining flange thickness (5 layers @ 0.16mm)
+captive_btn_recess      = 0.40;  // Inner recess clearance so reader switches don't pre-press caps
+captive_cap_protr       = 0.75;  // Tactile protrusion past outer boss
+captive_cap_chamfer     = 0.30;  // Tip chamfer on outer face of each cap
+captive_tactile_dot     = true;  // Raised tactile index dot on upper split-rocker cap
+captive_dot_h           = 0.32;  // Tactile index dot height (2 layers @ 0.16mm)
+captive_pocket_y_margin = 0.55;  // Extra inner pocket Y clearance around flange
+captive_pocket_z_margin = 0.80;  // Extra inner pocket Z clearance around flange (use 0.50 for tall 3.6mm buttons)
 
 // Print-in-Place Captive Floating settings ("pip_captive")
 pip_xy_tol         = 0.30;  // Horizontal Y & dovetail clearance
@@ -688,8 +691,8 @@ module button_cartridge_placed(assembled = false) {
 
 module captive_button_pocket(y_c, len_y) {
     x_in  = outer_w - eff_wall_t;
-    p_len = len_y + 2 * c_flange_my + 0.55;
-    p_h   = btn_h + 2 * c_flange_mz + 0.80;
+    p_len = len_y + 2 * c_flange_my + captive_pocket_y_margin;
+    p_h   = btn_h + 2 * c_flange_mz + captive_pocket_z_margin;
     z_bot = btn_z_c - p_h / 2;
 
     translate([x_in + c_pocket_dep - 0.2, y_c, btn_z_c])
@@ -738,9 +741,9 @@ module captive_button_cap(len_y, is_rocker = false, tactile_dot = false) {
                         pill_2d(c_h - 2 * ch, c_len - 2 * ch);
             }
 
-            if (tactile_dot && captive_tactile_dot) {
+            if (tactile_dot && captive_tactile_dot && captive_dot_h > 0.05) {
                 translate([0, 0, captive_flange_t + stem_h - 0.02])
-                    cylinder(d1 = 1.15, d2 = 0.65, h = 0.34);
+                    cylinder(d1 = 1.15, d2 = 0.65, h = captive_dot_h + 0.02);
             }
         }
 
