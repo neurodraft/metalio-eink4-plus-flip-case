@@ -126,8 +126,8 @@ hinge_z             = 2.35;
 hinge_wall_gap      = 0.20;
 left_hinge_knuckles = 7;
 top_hinge_knuckles  = 5;
-hinge_gap           = 0.20;
-hinge_tol           = 0.16; // 0.14 = firmest/risk of fusing | 0.16 = damped friction | 0.20 = free
+hinge_gap           = 0.16;
+hinge_tol           = 0.14; // 0.14 = firm damped friction | 0.16 = medium | 0.20 = free/PETG
 hinge_pin_r         = 1.35;
 hinge_pin_h         = 1.15;
 spine_chamfer       = 0.35;
@@ -189,8 +189,8 @@ eff_top_bevel     = is_thin ? 0.32 : top_bevel;
 eff_lid_bevel     = is_thin ? 0.32 : lid_bevel;
 eff_hinge_r       = is_thin ? 2.05 : hinge_r;
 eff_hinge_z       = is_thin ? 1.90 : hinge_z;
-eff_hinge_pin_r   = is_thin ? 1.10 : hinge_pin_r;
-eff_hinge_pin_h   = is_thin ? 0.95 : hinge_pin_h;
+eff_hinge_pin_r   = is_thin ? 1.15 : hinge_pin_r;
+eff_hinge_pin_h   = is_thin ? 1.05 : hinge_pin_h;
 eff_spine_chamfer = is_thin ? 0.25 : spine_chamfer;
 eff_grip_depth    = is_thin ? 0.00 : grip_depth;
 
