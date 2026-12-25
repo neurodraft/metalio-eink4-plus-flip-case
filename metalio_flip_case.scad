@@ -252,7 +252,7 @@ top_latch_xs  = (latch_style == "none" || flip_edge != "top") ? [] :
                                      [outer_w / 2 - top_latch_x_offset];
 
 // Elastic PLA latch parameters (~1.6% peak bending strain, safe even with device inside)
-l_drop        = (latch_style == "bevel_catch") ? 3.20 : 3.80;
+l_drop        = (latch_style == "bevel_catch") ? 2.70 : 3.80;
 l_thick       = 0.80; // 2 solid 0.4mm perimeters for flexible PLA spring arm
 l_pad_out     = is_thin ? 0.35 : 0.00; // Subtle local beveled latch pad on thin walls so recess never pierces wall
 l_recess_dep  = is_thin ? 0.65 : 0.75;
