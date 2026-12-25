@@ -534,14 +534,13 @@ module ultralight_ribbed_pocket_cutout(x0, y0, w, l, z_bottom, depth, pattern = 
                                 square([ul_rib_w, pl + 2], center = true);
                                 square([pw + 2, ul_rib_w], center = true);
                             } else if (pattern == "waves") {
-                                // Zen ripples: XY-symmetric mirrored cosine waves + subtle center spine
+                                // Zen ripples: smooth parallel flowing cosine waves
                                 w_pitch = 9.5;
-                                w_amp   = 2.1;
-                                w_len   = 30.0;
+                                w_amp   = 2.2;
+                                w_len   = 32.0;
                                 n_w     = ceil((pl / 2) / w_pitch) + 1;
-                                for (i = [1 : 1 : n_w]) {
-                                    ul_wave_rib_2d(pw / 2 + 2,  (i - 0.5) * w_pitch,  w_amp, w_len, ul_rib_w);
-                                    ul_wave_rib_2d(pw / 2 + 2, -(i - 0.5) * w_pitch, -w_amp, w_len, ul_rib_w);
+                                for (i = [-n_w : 1 : n_w]) {
+                                    ul_wave_rib_2d(pw / 2 + 2, i * w_pitch, w_amp, w_len, ul_rib_w);
                                 }
                             } else {
                                 // Default "diagonal": symmetrical 45-deg diamond lattice
