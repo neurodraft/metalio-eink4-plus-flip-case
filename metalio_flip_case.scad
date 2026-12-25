@@ -10,8 +10,8 @@ flip_edge       = "left"; // ["left", "top"]
 // "standard" = full 1.6mm shell (~49g) | "lightweight" = solid 1.2mm wall / 0.8mm floor & lid (~42% lighter) | "ultralight" = 1.2mm wall + patterned 0.48mm inner panels (~52% lighter)
 shell_profile    = "standard"; // ["standard", "lightweight", "ultralight"]
 // Independent inner-panel patterns when shell_profile == "ultralight" ("solid" fills flat like lightweight)
-ul_floor_pattern = "isogrid";  // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
-ul_lid_pattern   = "waves";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
+ul_floor_pattern = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
+ul_lid_pattern   = "concentric"; // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
 // "print" = flat on bed for STL export | "closed" = folded shut | "flipped_back" = 360° behind case
 preview_mode    = "print"; // ["print", "closed", "flipped_back"]
 // "none" = full case | "buttons" = 72mm right-wall button test | "buttons_only" = drop-in caps only | "hinge_latch" = hinge+latch test strip
