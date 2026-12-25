@@ -266,7 +266,7 @@ c_outer_wall = eff_wall_t + btn_boss_out - c_pocket_dep;
 c_flange_my  = 0.65;
 c_flange_mz  = 0.55;
 c_boss_y0    = eff_btn1_y - btn1_len / 2 - 3.4;
-c_boss_y1    = eff_btn3_y + btn3_len / 2 + 3.1;
+c_boss_y1    = eff_btn3_y + btn3_len / 2 + 3.4;
 
 // Active captive button list: [y_center, length, is_single_rocker, pip_tab_offsets, has_tactile_dot]
 rocker_half_l  = (btn2_len - rocker_split_gap) / 2;
@@ -442,14 +442,22 @@ module right_side_cutout() {
 }
 
 module captive_button_boss() {
-    z0 = eff_bottom_bevel + 0.15;
-    z1 = outer_h - eff_top_bevel - 0.15;
-    b  = btn_boss_out;
+    z0   = eff_bottom_bevel + 0.15;
+    z1   = outer_h - eff_top_bevel - 0.15;
+    zc   = (z0 + z1) / 2;
+    yc   = (c_boss_y0 + c_boss_y1) / 2;
+    h0   = z1 - z0;
+    l0   = c_boss_y1 - c_boss_y0;
+    b    = btn_boss_out;
     hull() {
-        translate([outer_w - 0.6, c_boss_y0, z0])
-            cube([0.65, c_boss_y1 - c_boss_y0, z1 - z0]);
-        translate([outer_w + b - 0.05, c_boss_y0 + b, z0 + b])
-            cube([0.05, (c_boss_y1 - c_boss_y0) - 2 * b, (z1 - z0) - 2 * b]);
+        translate([outer_w - 0.6, yc, zc])
+            rotate([0, 90, 0])
+                linear_extrude(height = 0.65)
+                    pill_2d(h0, l0);
+        translate([outer_w + b - 0.05, yc, zc])
+            rotate([0, 90, 0])
+                linear_extrude(height = 0.05)
+                    pill_2d(h0 - 2 * b, l0 - 2 * b);
     }
 }
 
