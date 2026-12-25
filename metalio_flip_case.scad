@@ -60,11 +60,11 @@ btn_outer_bump     = 0.45;
 btn_plunger_reach  = 0.00;
 
 // Button Y positions & lengths (measured from outer bottom edge Y = 0)
-btn1_y_center = 43.7;
+btn1_y_center = 42.95;
 btn1_len      = 7.6;
 btn1_flex_len = 11.5;
 
-btn2_y_center = 68.0;
+btn2_y_center = 67.25;
 btn2_len      = 27.3;
 
 btn3_y_center = 94.9;
@@ -80,8 +80,14 @@ latch_y_bottom     = 22.5;  // Used when flip_edge == "left"
 latch_y_top        = 111.7; // Used when flip_edge == "left"
 top_latch_x_offset = 18.5;  // Used when flip_edge == "top"
 
+/* [Cover Finger Pull Lip & Case Dip (Center of Latching Edge)] */
+enable_pull_tab = true;
+pull_tab_w      = 14.0; // Width of subtle lid pull lip
+pull_tab_out    = 0.85; // Very slight outward lip on lid center
+pull_dip_depth  = 0.70; // Very slight finger-catch dip on case rim under lip
+
 /* [Device Cavity Dimensions (mm) — Snug Fit] */
-dev_base_w         = 71.33;
+dev_base_w         = 71.25;
 dev_base_l         = 122.33;
 dev_base_r         = 5.71;
 dev_wall_h         = 5.50;
@@ -100,7 +106,7 @@ top_bevel     = 0.55;
 lid_bevel     = 0.55;
 
 /* [PLA Retaining Lip (mm)] */
-lip_overhang  = 0.66;
+lip_overhang  = 0.80;
 lip_z_rel     = 7.30;
 lip_flat      = 0.25;
 lip_lead_in   = 0.50;
@@ -136,7 +142,7 @@ usbc_relief_dep = 0.00; // 0 = no floor relief recess
 front_pill_z_min_rel = 3.25;
 front_pill_z_max_rel = 5.55;
 front_pills = [
-    [20.90, 18.2]
+    [19.90, 18.2]
 ];
 
 /* [Top (+Y) Microphone Cutouts — Aligned] */
@@ -453,18 +459,20 @@ module ultralight_ribbed_pocket_cutout(x0, y0, w, l, z_bottom, depth) {
         cy = y0 + l / 2;
         diag_span = pw + pl;
 
+        // Symmetrical diagonal 45-deg stiffening grid centered on (cx, cy)
+        n_ribs = ceil(diag_span / (2 * ul_rib_pitch));
+
         translate([0, 0, z_bottom])
             linear_extrude(height = depth + 0.10)
                 difference() {
                     translate([x0 + ul_border, y0 + ul_border])
                         rounded_rect_2d(pw, pl, pr);
 
-                    // Diagonal 45-deg stiffening grid ribs (support-free, high torsional stiffness)
                     translate([cx, cy]) {
                         for (ang = [45, -45]) {
                             rotate([0, 0, ang])
-                                for (d = [-diag_span / 2 : ul_rib_pitch : diag_span / 2]) {
-                                    translate([d, 0])
+                                for (i = [-n_ribs : 1 : n_ribs]) {
+                                    translate([i * ul_rib_pitch, 0])
                                         square([ul_rib_w, diag_span], center = true);
                                 }
                         }
@@ -1060,6 +1068,60 @@ module top_flip_latch_clip(lx) {
     }
 }
 
+module lid_pull_tab() {
+    if (enable_pull_tab && pull_tab_out > 0.05) {
+        b = min(eff_lid_bevel, pull_tab_out);
+        taper = 1.6;
+        if (flip_edge == "left") {
+            yc = outer_l / 2;
+            hull() {
+                translate([lid_x_left - 0.5, yc - pull_tab_w / 2, eff_lid_bevel])
+                    cube([0.55, pull_tab_w, eff_lid_t - eff_lid_bevel]);
+                translate([lid_x_left - pull_tab_out, yc - (pull_tab_w - 2 * taper) / 2, b])
+                    cube([0.05, pull_tab_w - 2 * taper, eff_lid_t - b]);
+                translate([lid_x_left - pull_tab_out + b, yc - (pull_tab_w - 2 * taper - 2 * b) / 2, 0])
+                    cube([pull_tab_out - b + 0.5, pull_tab_w - 2 * taper - 2 * b, 0.05]);
+            }
+        } else {
+            xc = outer_w / 2;
+            hull() {
+                translate([xc - pull_tab_w / 2, lid_y_top - 0.05, eff_lid_bevel])
+                    cube([pull_tab_w, 0.55, eff_lid_t - eff_lid_bevel]);
+                translate([xc - (pull_tab_w - 2 * taper) / 2, lid_y_top + pull_tab_out - 0.05, b])
+                    cube([pull_tab_w - 2 * taper, 0.05, eff_lid_t - b]);
+                translate([xc - (pull_tab_w - 2 * taper - 2 * b) / 2, lid_y_top - 0.5, 0])
+                    cube([pull_tab_w - 2 * taper - 2 * b, pull_tab_out - b + 0.5, 0.05]);
+            }
+        }
+    }
+}
+
+module case_pull_dip_cutout() {
+    if (enable_pull_tab && pull_dip_depth > 0.05) {
+        dip_w   = pull_tab_w + 2.0;
+        dip_in  = min(eff_wall_t * 0.65, 0.75); // Scoops outer top rim only, leaves inner lip intact
+        taper   = 2.2;
+        z_bot   = outer_h - pull_dip_depth;
+        if (flip_edge == "left") {
+            yc = outer_l / 2;
+            hull() {
+                translate([outer_w - dip_in, yc - (dip_w - 2 * taper) / 2, z_bot])
+                    cube([dip_in + 1.5, dip_w - 2 * taper, 0.05]);
+                translate([outer_w - dip_in, yc - dip_w / 2, outer_h + 0.2])
+                    cube([dip_in + 1.5, dip_w, 0.05]);
+            }
+        } else {
+            xc = outer_w / 2;
+            hull() {
+                translate([xc - (dip_w - 2 * taper) / 2, -1.5, z_bot])
+                    cube([dip_w - 2 * taper, dip_in + 1.5, 0.05]);
+                translate([xc - dip_w / 2, -1.5, outer_h + 0.2])
+                    cube([dip_w, dip_in + 1.5, 0.05]);
+            }
+        }
+    }
+}
+
 module lid_assembly() {
     union() {
         if (flip_edge == "left") {
@@ -1073,6 +1135,7 @@ module lid_assembly() {
                 top_flip_latch_clip(lx);
             }
         }
+        lid_pull_tab();
 
         place_on_hinge_edge()
             canonical_outer_knuckles(
@@ -1250,6 +1313,7 @@ module case_assembly() {
             for (lx = top_latch_xs) {
                 case_latch_recess_bottom(lx);
             }
+            case_pull_dip_cutout();
 
             if (enable_grips && eff_grip_depth > 0.01) {
                 gz_min   = eff_bottom_bevel + grip_z_margin;
