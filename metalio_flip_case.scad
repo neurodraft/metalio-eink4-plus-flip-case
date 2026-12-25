@@ -29,9 +29,9 @@ btn_h              = 2.80;  // Pill window height (Z)
 // Drop-in Captive Cap settings ("captive_buttons")
 btn_boss_out            = 1.25;  // Local beveled swell on right wall (gives extra inner depth)
 captive_tol             = 0.30;  // Radial sliding clearance around each cap
-captive_flange_t        = 0.80;  // Rear retaining flange thickness (5 layers @ 0.16mm)
-captive_btn_recess      = 0.40;  // Inner recess clearance so reader switches don't pre-press caps
-captive_cap_protr       = 0.75;  // Tactile protrusion past outer boss
+captive_flange_t        = 0.64;  // Rear retaining flange thickness (4 layers @ 0.16mm)
+captive_btn_recess      = 0.56;  // Inner recess clearance so wall flex doesn't pre-press switches
+captive_cap_protr       = 0.99;  // Tactile protrusion past outer boss
 captive_cap_chamfer     = 0.30;  // Tip chamfer on outer face of each cap
 captive_tactile_dot     = true;  // Raised tactile index dot on upper split-rocker cap
 captive_dot_h           = 0.32;  // Tactile index dot height (2 layers @ 0.16mm)
