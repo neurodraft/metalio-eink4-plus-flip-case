@@ -7,8 +7,11 @@
 /* [Flip Orientation, Preview & Test Print] */
 // "left" = hinged on left (-X) edge | "top" = hinged on top (+Y) edge
 flip_edge       = "left"; // ["left", "top"]
-// "standard" = full 1.6mm shell (~49g) | "lightweight" = solid 1.2mm wall / 0.8mm floor & lid (~42% lighter) | "ultralight" = 1.2mm wall + ribbed 0.48mm inner panels (~52% lighter)
-shell_profile   = "standard"; // ["standard", "lightweight", "ultralight"]
+// "standard" = full 1.6mm shell (~49g) | "lightweight" = solid 1.2mm wall / 0.8mm floor & lid (~42% lighter) | "ultralight" = 1.2mm wall + patterned 0.48mm inner panels (~52% lighter)
+shell_profile    = "standard"; // ["standard", "lightweight", "ultralight"]
+// Independent inner-panel patterns when shell_profile == "ultralight" ("solid" fills flat like lightweight)
+ul_floor_pattern = "isogrid";  // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
+ul_lid_pattern   = "waves";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
 // "print" = flat on bed for STL export | "closed" = folded shut | "flipped_back" = 360° behind case
 preview_mode    = "print"; // ["print", "closed", "flipped_back"]
 // "none" = full case | "buttons" = 72mm right-wall button test | "buttons_only" = drop-in caps only | "hinge_latch" = hinge+latch test strip
@@ -204,7 +207,7 @@ ul_skin_t     = 0.48;
 ul_pocket_dep = max(0, eff_floor_t - ul_skin_t);
 ul_lid_dep    = max(0, eff_lid_t - ul_skin_t);
 ul_border     = 6.0;
-ul_rib_w      = 1.60;
+ul_rib_w      = 1.45;
 ul_rib_pitch  = 16.0;
 
 in_w    = dev_base_w + pla_clearance;
@@ -450,8 +453,21 @@ module captive_button_boss() {
     }
 }
 
-module ultralight_ribbed_pocket_cutout(x0, y0, w, l, z_bottom, depth) {
-    if (depth > 0.05) {
+module ul_wave_rib_2d(half_w, y_base, amp, wave_len, rib_w, steps = 40) {
+    dx = (2 * half_w) / steps;
+    top_pts = [for (k = [0 : steps])
+        let(x = -half_w + k * dx)
+        [x, y_base + amp * cos(360 * x / wave_len) + rib_w / 2]
+    ];
+    bot_pts = [for (k = [steps : -1 : 0])
+        let(x = -half_w + k * dx)
+        [x, y_base + amp * cos(360 * x / wave_len) - rib_w / 2]
+    ];
+    polygon(concat(top_pts, bot_pts));
+}
+
+module ultralight_ribbed_pocket_cutout(x0, y0, w, l, z_bottom, depth, pattern = "diagonal") {
+    if (depth > 0.05 && pattern != "solid") {
         pw = w - 2 * ul_border;
         pl = l - 2 * ul_border;
         pr = max(1.0, outer_r - ul_border);
@@ -459,22 +475,85 @@ module ultralight_ribbed_pocket_cutout(x0, y0, w, l, z_bottom, depth) {
         cy = y0 + l / 2;
         diag_span = pw + pl;
 
-        // Symmetrical diagonal 45-deg stiffening grid centered on (cx, cy)
-        n_ribs = ceil(diag_span / (2 * ul_rib_pitch));
-
         translate([0, 0, z_bottom])
             linear_extrude(height = depth + 0.10)
-                difference() {
-                    translate([x0 + ul_border, y0 + ul_border])
-                        rounded_rect_2d(pw, pl, pr);
+                if (pattern == "honeycomb") {
+                    // Symmetrical hexagonal cells centered on (cx, cy)
+                    hex_pitch = 10.5;
+                    hex_r     = (hex_pitch - ul_rib_w) / sqrt(3);
+                    dx        = hex_pitch * sqrt(3) / 2;
+                    dy        = hex_pitch;
+                    nx        = ceil((pw / 2) / dx) + 1;
+                    ny        = ceil((pl / 2) / dy) + 1;
 
-                    translate([cx, cy]) {
-                        for (ang = [45, -45]) {
-                            rotate([0, 0, ang])
-                                for (i = [-n_ribs : 1 : n_ribs]) {
-                                    translate([i * ul_rib_pitch, 0])
-                                        square([ul_rib_w, diag_span], center = true);
+                    intersection() {
+                        translate([x0 + ul_border, y0 + ul_border])
+                            rounded_rect_2d(pw, pl, pr);
+                        translate([cx, cy])
+                            for (ix = [-nx : 1 : nx])
+                                for (iy = [-ny : 1 : ny]) {
+                                    y_off = (abs(ix) % 2 == 1) ? dy / 2 : 0;
+                                    translate([ix * dx, iy * dy + y_off])
+                                        circle(r = hex_r, $fn = 6);
                                 }
+                    }
+                } else {
+                    difference() {
+                        translate([x0 + ul_border, y0 + ul_border])
+                            rounded_rect_2d(pw, pl, pr);
+
+                        translate([cx, cy]) {
+                            if (pattern == "isogrid") {
+                                // Aerospace 60-deg equilateral triangle grid (exact 6-way nodes, XY-symmetric)
+                                h_step = ul_rib_pitch * sqrt(3) / 2;
+                                n_iso  = ceil(diag_span / (2 * h_step));
+                                for (ang = [0, 60, -60]) {
+                                    rotate([0, 0, ang])
+                                        for (i = [-n_iso : 1 : n_iso]) {
+                                            translate([0, i * h_step])
+                                                square([diag_span, ul_rib_w], center = true);
+                                        }
+                                }
+                            } else if (pattern == "concentric") {
+                                // Nested rounded rings echoing the case silhouette + central crosshair
+                                step = 9.5;
+                                n_rings = floor((min(pw, pl) / 2 - 4.0) / step);
+                                for (k = [1 : 1 : n_rings]) {
+                                    rw = pw - 2 * k * step;
+                                    rl = pl - 2 * k * step;
+                                    rr = max(1.0, pr - k * step);
+                                    if (rw > 2 * ul_rib_w + 1 && rl > 2 * ul_rib_w + 1) {
+                                        difference() {
+                                            translate([-rw / 2, -rl / 2])
+                                                rounded_rect_2d(rw, rl, rr);
+                                            translate([-(rw - 2 * ul_rib_w) / 2, -(rl - 2 * ul_rib_w) / 2])
+                                                rounded_rect_2d(rw - 2 * ul_rib_w, rl - 2 * ul_rib_w, max(0.5, rr - ul_rib_w));
+                                        }
+                                    }
+                                }
+                                square([ul_rib_w, pl + 2], center = true);
+                                square([pw + 2, ul_rib_w], center = true);
+                            } else if (pattern == "waves") {
+                                // Zen ripples: XY-symmetric mirrored cosine waves + subtle center spine
+                                w_pitch = 9.5;
+                                w_amp   = 2.1;
+                                w_len   = 30.0;
+                                n_w     = ceil((pl / 2) / w_pitch) + 1;
+                                for (i = [1 : 1 : n_w]) {
+                                    ul_wave_rib_2d(pw / 2 + 2,  (i - 0.5) * w_pitch,  w_amp, w_len, ul_rib_w);
+                                    ul_wave_rib_2d(pw / 2 + 2, -(i - 0.5) * w_pitch, -w_amp, w_len, ul_rib_w);
+                                }
+                            } else {
+                                // Default "diagonal": symmetrical 45-deg diamond lattice
+                                n_ribs = ceil(diag_span / (2 * ul_rib_pitch));
+                                for (ang = [45, -45]) {
+                                    rotate([0, 0, ang])
+                                        for (i = [-n_ribs : 1 : n_ribs]) {
+                                            translate([i * ul_rib_pitch, 0])
+                                                square([ul_rib_w, diag_span], center = true);
+                                        }
+                                }
+                            }
                         }
                     }
                 }
@@ -971,7 +1050,7 @@ module lid_plate_at(x0, y0) {
                     rounded_rect_2d(outer_w, outer_l, outer_r);
         }
         if (is_ultralight) {
-            ultralight_ribbed_pocket_cutout(x0, y0, outer_w, outer_l, ul_skin_t, ul_lid_dep);
+            ultralight_ribbed_pocket_cutout(x0, y0, outer_w, outer_l, ul_skin_t, ul_lid_dep, ul_lid_pattern);
         }
     }
 }
@@ -1263,7 +1342,7 @@ module case_assembly() {
             inner_cavity();
 
             if (is_ultralight) {
-                ultralight_ribbed_pocket_cutout(0, 0, outer_w, outer_l, ul_skin_t, ul_pocket_dep);
+                ultralight_ribbed_pocket_cutout(0, 0, outer_w, outer_l, ul_skin_t, ul_pocket_dep, ul_floor_pattern);
             }
 
             if (enable_relief_slits) {
