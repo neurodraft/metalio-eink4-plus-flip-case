@@ -19,7 +19,7 @@
             "preview_mode": "print",
             "test_slice_mode": "none"
         },
-        "Left Hinge - Lightweight (0.8mm)": {
+        "Left Hinge - Lightweight (1.2mm Wall)": {
             "flip_edge": "left",
             "shell_profile": "lightweight",
             "right_button_style": "captive_buttons",
@@ -31,9 +31,9 @@
             "captive_tactile_dot": true,
             "latch_style": "bevel_catch",
             "latch_count": 2,
-            "lip_overhang": 0.95,
+            "lip_overhang": 0.66,
             "slit_corners": "all",
-            "slit_w": 0.75,
+            "slit_w": 1.1,
             "usbc_relief_dep": 0,
             "preview_mode": "print",
             "test_slice_mode": "none"
@@ -50,9 +50,9 @@
             "captive_tactile_dot": true,
             "latch_style": "bevel_catch",
             "latch_count": 2,
-            "lip_overhang": 0.95,
+            "lip_overhang": 0.66,
             "slit_corners": "all",
-            "slit_w": 0.75,
+            "slit_w": 1.1,
             "usbc_relief_dep": 0,
             "preview_mode": "print",
             "test_slice_mode": "none"
@@ -88,7 +88,7 @@
             "preview_mode": "print",
             "test_slice_mode": "none"
         },
-        "Top Hinge - Lightweight (0.8mm)": {
+        "Top Hinge - Lightweight (1.2mm Wall)": {
             "flip_edge": "top",
             "shell_profile": "lightweight",
             "right_button_style": "captive_buttons",
@@ -100,9 +100,9 @@
             "captive_tactile_dot": true,
             "latch_style": "bevel_catch",
             "latch_count": 2,
-            "lip_overhang": 0.95,
+            "lip_overhang": 0.66,
             "slit_corners": "all",
-            "slit_w": 0.75,
+            "slit_w": 1.1,
             "usbc_relief_dep": 0,
             "preview_mode": "print",
             "test_slice_mode": "none"
@@ -119,9 +119,9 @@
             "captive_tactile_dot": true,
             "latch_style": "bevel_catch",
             "latch_count": 2,
-            "lip_overhang": 0.95,
+            "lip_overhang": 0.66,
             "slit_corners": "all",
-            "slit_w": 0.75,
+            "slit_w": 1.1,
             "usbc_relief_dep": 0,
             "preview_mode": "print",
             "test_slice_mode": "none"
@@ -266,9 +266,9 @@
             "captive_pocket_z_margin": 0.5,
             "latch_style": "bevel_catch",
             "latch_count": 2,
-            "lip_overhang": 0.95,
+            "lip_overhang": 0.66,
             "slit_corners": "all",
-            "slit_w": 0.75,
+            "slit_w": 1.1,
             "usbc_relief_dep": 0,
             "preview_mode": "print",
             "test_slice_mode": "none"
@@ -289,9 +289,9 @@
             "captive_pocket_z_margin": 0.5,
             "latch_style": "bevel_catch",
             "latch_count": 2,
-            "lip_overhang": 0.95,
+            "lip_overhang": 0.66,
             "slit_corners": "all",
-            "slit_w": 0.75,
+            "slit_w": 1.1,
             "usbc_relief_dep": 0,
             "preview_mode": "print",
             "test_slice_mode": "none"

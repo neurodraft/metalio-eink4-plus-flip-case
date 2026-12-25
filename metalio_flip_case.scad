@@ -7,7 +7,7 @@
 /* [Flip Orientation, Preview & Test Print] */
 // "left" = hinged on left (-X) edge | "top" = hinged on top (+Y) edge
 flip_edge       = "left"; // ["left", "top"]
-// "standard" = full 1.6mm shell (~49g) | "lightweight" = solid 0.8mm shell (~45% lighter) | "ultralight" = 0.8mm shell + ribbed 0.48mm inner panels (~52% lighter)
+// "standard" = full 1.6mm shell (~49g) | "lightweight" = solid 1.2mm wall / 0.8mm floor & lid (~42% lighter) | "ultralight" = 1.2mm wall + ribbed 0.48mm inner panels (~52% lighter)
 shell_profile   = "standard"; // ["standard", "lightweight", "ultralight"]
 // "print" = flat on bed for STL export | "closed" = folded shut | "flipped_back" = 360° behind case
 preview_mode    = "print"; // ["print", "closed", "flipped_back"]
@@ -80,9 +80,9 @@ latch_y_bottom     = 22.5;  // Used when flip_edge == "left"
 latch_y_top        = 111.7; // Used when flip_edge == "left"
 top_latch_x_offset = 18.5;  // Used when flip_edge == "top"
 
-/* [Device Cavity Dimensions (mm) — Easier Insertion + Snug Fit] */
-dev_base_w         = 71.48;
-dev_base_l         = 122.48;
+/* [Device Cavity Dimensions (mm) — Snug Fit] */
+dev_base_w         = 71.33;
+dev_base_l         = 122.33;
 dev_base_r         = 5.71;
 dev_wall_h         = 5.50;
 dev_total_h        = 8.70;
@@ -172,10 +172,10 @@ is_thin       = (shell_profile != "standard");
 is_ultralight = (shell_profile == "ultralight");
 
 // Effective shell, bevel, hinge & grip dimensions (100% identical to v1.0.1 in "standard")
-eff_wall_t        = is_thin ? 0.80 : wall_t;
+eff_wall_t        = is_thin ? 1.20 : wall_t;
 eff_floor_t       = is_thin ? 0.80 : floor_t;
 eff_lid_t         = is_thin ? 0.80 : lid_t;
-eff_bottom_bevel  = is_thin ? 0.65 : bottom_bevel;
+eff_bottom_bevel  = is_thin ? 0.80 : bottom_bevel;
 eff_top_bevel     = is_thin ? 0.32 : top_bevel;
 eff_lid_bevel     = is_thin ? 0.32 : lid_bevel;
 eff_hinge_r       = is_thin ? 2.05 : hinge_r;
@@ -245,7 +245,7 @@ top_latch_xs  = (latch_style == "none" || flip_edge != "top") ? [] :
 // Elastic PLA latch parameters (~1.6% peak bending strain, safe even with device inside)
 l_drop        = (latch_style == "bevel_catch") ? 3.20 : 3.80;
 l_thick       = 0.80; // 2 solid 0.4mm perimeters for flexible PLA spring arm
-l_pad_out     = is_thin ? 0.75 : 0.00; // Local beveled latch pad on thin walls so recess never pierces wall
+l_pad_out     = is_thin ? 0.35 : 0.00; // Subtle local beveled latch pad on thin walls so recess never pierces wall
 l_recess_dep  = is_thin ? 0.65 : 0.75;
 l_gap         = 0.14;
 l_tooth_depth = ((latch_style == "bevel_catch") ? 0.38 : 0.44) + latch_grab_adjust;
