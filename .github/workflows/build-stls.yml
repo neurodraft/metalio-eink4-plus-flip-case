@@ -30,14 +30,22 @@ jobs:
         run: |
           mkdir -p dist
           declare -A PRESETS=(
-            ["metalio_left_hinge_captive_buttons.stl"]="Left Hinge - Captive Buttons (Default)"
-            ["metalio_left_hinge_open_cutout.stl"]="Left Hinge - Open Cutout"
-            ["metalio_top_hinge_captive_buttons.stl"]="Top Hinge - Captive Buttons"
-            ["metalio_top_hinge_open_cutout.stl"]="Top Hinge - Open Cutout"
-            ["test_slice_hinge_latch_left.stl"]="Test Slice - Hinge & Latch (Left)"
-            ["test_slice_hinge_latch_top.stl"]="Test Slice - Hinge & Latch (Top)"
+            ["metalio_left_hinge_ultralight.stl"]="Left Hinge - Ultralight (Default)"
+            ["metalio_left_hinge_lightweight.stl"]="Left Hinge - Lightweight"
+            ["metalio_left_hinge_heavy.stl"]="Left Hinge - Heavy"
+            ["metalio_left_hinge_open_cutout_ultralight.stl"]="Left Hinge - Open Cutout (Ultralight)"
+            ["metalio_left_hinge_open_cutout_heavy.stl"]="Left Hinge - Open Cutout (Heavy)"
+            ["metalio_top_hinge_ultralight.stl"]="Top Hinge - Ultralight"
+            ["metalio_top_hinge_lightweight.stl"]="Top Hinge - Lightweight"
+            ["metalio_top_hinge_heavy.stl"]="Top Hinge - Heavy"
+            ["metalio_top_hinge_open_cutout_ultralight.stl"]="Top Hinge - Open Cutout (Ultralight)"
+            ["metalio_top_hinge_open_cutout_heavy.stl"]="Top Hinge - Open Cutout (Heavy)"
+            ["test_slice_hinge_latch_left_ultralight.stl"]="Test Slice - Hinge & Latch (Left - Ultralight)"
+            ["test_slice_hinge_latch_top_ultralight.stl"]="Test Slice - Hinge & Latch (Top - Ultralight)"
+            ["test_slice_hinge_latch_top_heavy.stl"]="Test Slice - Hinge & Latch (Top - Heavy)"
             ["test_slice_captive_buttons.stl"]="Test Slice - Captive Buttons"
-            ["metalio_captive_buttons_only.stl"]="Captive Buttons Only"
+            ["metalio_captive_buttons_only_ultralight.stl"]="Captive Buttons Only (Ultralight / Lightweight)"
+            ["metalio_captive_buttons_only_heavy.stl"]="Captive Buttons Only (Heavy)"
           )
 
           for outfile in "${!PRESETS[@]}"; do

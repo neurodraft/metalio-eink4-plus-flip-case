@@ -7,8 +7,8 @@
 /* [Flip Orientation, Preview & Test Print] */
 // "left" = hinged on left (-X) edge | "top" = hinged on top (+Y) edge
 flip_edge       = "left"; // ["left", "top"]
-// "standard" = full 1.6mm shell (~49g) | "lightweight" = solid 1.2mm wall / 0.8mm floor & lid (~42% lighter) | "ultralight" = 1.2mm wall + patterned 0.48mm inner panels (~52% lighter)
-shell_profile    = "standard"; // ["standard", "lightweight", "ultralight"]
+// "heavy" = thick 1.6mm shell (~48g) | "lightweight" = solid 1.2mm wall / 0.8mm floor & lid (~27g) | "ultralight" = 1.2mm wall + patterned 0.48mm inner panels (~22g)
+shell_profile    = "ultralight"; // ["heavy", "lightweight", "ultralight"]
 // Independent inner-panel patterns when shell_profile == "ultralight" ("solid" fills flat like lightweight)
 ul_floor_pattern = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
 ul_lid_pattern   = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
@@ -26,12 +26,12 @@ test_slice_mode = "none"; // ["none", "hinge_latch", "buttons", "buttons_only"]
 right_button_style = "captive_buttons"; // ["captive_buttons", "cutout", "pip_captive", "button_cartridge", "flex_buttons"]
 split_rocker       = true;  // Splits long middle rocker into 2 independent buttons (prevents jamming)
 rocker_split_gap   = 1.40;  // Solid wall divider between Volume Down & Volume Up
-btn_z_rel          = 4.10;  // Button center height above inner floor
-btn_h              = 2.80;  // Pill window height (Z)
+btn_z_rel          = 4.20;  // Button center height above inner floor
+btn_h              = 4.20;  // Full-boss-width pill window height (Z)
 
 // Drop-in Captive Cap settings ("captive_buttons")
-btn_boss_out            = 0.85;  // Slim beveled swell on right wall (2 solid perimeters on thin walls, 3 on standard)
-captive_tol             = 0.30;  // Radial sliding clearance around each cap
+btn_boss_out            = 0.85;  // Slim beveled swell on right wall (2 solid perimeters on thin walls, 3 on heavy)
+captive_tol             = 0.25;  // Radial sliding clearance around each cap
 captive_flange_t        = 0.64;  // Rear retaining flange thickness (4 layers @ 0.16mm)
 captive_btn_recess      = 0.56;  // Inner recess clearance so wall flex doesn't pre-press switches
 captive_cap_protr       = 0.99;  // Tactile protrusion past outer boss
@@ -39,7 +39,7 @@ captive_cap_chamfer     = 0.30;  // Tip chamfer on outer face of each cap
 captive_tactile_dot     = true;  // Raised tactile index dot on upper split-rocker cap
 captive_dot_h           = 0.32;  // Tactile index dot height (2 layers @ 0.16mm)
 captive_pocket_y_margin = 0.55;  // Extra inner pocket Y clearance around flange
-captive_pocket_z_margin = 0.80;  // Extra inner pocket Z clearance around flange (use 0.50 for tall 3.6mm buttons)
+captive_pocket_z_margin = 0.35;  // Extra inner pocket Z clearance around flange
 
 // Print-in-Place Captive Floating settings ("pip_captive")
 pip_xy_tol         = 0.30;  // Horizontal Y & dovetail clearance
@@ -117,7 +117,7 @@ lip_lead_in   = 0.50;
 /* [Corner Relief Slits (All 4 Corners for Easy Insertion)] */
 enable_relief_slits = true;
 slit_corners        = "all"; // ["all", "top_only"]
-slit_w              = 1.50;
+slit_w              = 1.10;
 slit_z_margin       = 0.35;
 
 /* [Damped Friction 360° Hinge — Tuned for 0.16mm] */
@@ -179,10 +179,10 @@ $fn = 36;
 // =========================================================
 // Derived Dimensions & Hinge Kinematics
 // =========================================================
-is_thin       = (shell_profile != "standard");
+is_thin       = (shell_profile != "heavy");
 is_ultralight = (shell_profile == "ultralight");
 
-// Effective shell, bevel, hinge & grip dimensions (100% identical to v1.0.1 in "standard")
+// Effective shell, bevel, hinge & grip dimensions (all profiles share exact inner cavity, scaling outward only)
 eff_wall_t        = is_thin ? 1.20 : wall_t;
 eff_floor_t       = is_thin ? 0.80 : floor_t;
 eff_lid_t         = is_thin ? 0.80 : lid_t;
