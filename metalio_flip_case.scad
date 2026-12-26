@@ -11,7 +11,7 @@ flip_edge       = "left"; // ["left", "top"]
 shell_profile    = "standard"; // ["standard", "lightweight", "ultralight"]
 // Independent inner-panel patterns when shell_profile == "ultralight" ("solid" fills flat like lightweight)
 ul_floor_pattern = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
-ul_lid_pattern   = "concentric"; // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
+ul_lid_pattern   = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
 // "print" = flat on bed for STL export | "closed" = folded shut | "flipped_back" = 360° behind case
 preview_mode    = "print"; // ["print", "closed", "flipped_back"]
 // "none" = full case | "buttons" = 72mm right-wall button test | "buttons_only" = drop-in caps only | "hinge_latch" = hinge+latch test strip
@@ -206,7 +206,7 @@ eff_latch_y_top = latch_y_top + y_wall_shift;
 ul_skin_t     = 0.48;
 ul_pocket_dep = max(0, eff_floor_t - ul_skin_t);
 ul_lid_dep    = max(0, eff_lid_t - ul_skin_t);
-ul_border     = 6.0;
+ul_border     = 3.5;
 ul_rib_w      = 1.45;
 ul_rib_pitch  = 16.0;
 
@@ -478,7 +478,7 @@ module ultralight_ribbed_pocket_cutout(x0, y0, w, l, z_bottom, depth, pattern = 
     if (depth > 0.05 && pattern != "solid") {
         pw = w - 2 * ul_border;
         pl = l - 2 * ul_border;
-        pr = max(1.0, outer_r - ul_border);
+        pr = min(outer_r, pw / 2 - 0.1, pl / 2 - 0.1);
         cx = x0 + w / 2;
         cy = y0 + l / 2;
         diag_span = pw + pl;
@@ -512,9 +512,10 @@ module ultralight_ribbed_pocket_cutout(x0, y0, w, l, z_bottom, depth, pattern = 
 
                         translate([cx, cy]) {
                             if (pattern == "isogrid") {
-                                // Aerospace 60-deg equilateral triangle grid (exact 6-way nodes, XY-symmetric)
-                                h_step = ul_rib_pitch * sqrt(3) / 2;
-                                n_iso  = ceil(diag_span / (2 * h_step));
+                                // Aerospace 60-deg equilateral triangle grid fitted to exact 4x8 frame borders
+                                iso_s  = (pw + ul_rib_w) / 4;
+                                h_step = iso_s * sqrt(3) / 2;
+                                n_iso  = ceil(diag_span / (2 * h_step)) + 1;
                                 for (ang = [0, 60, -60]) {
                                     rotate([0, 0, ang])
                                         for (i = [-n_iso : 1 : n_iso]) {
