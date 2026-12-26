@@ -30,14 +30,14 @@ jobs:
         run: |
           mkdir -p dist
           declare -A PRESETS=(
-            ["metalio_left_hinge_captive_buttons.stl"]="Left Hinge - Captive Buttons (Default)"
-            ["metalio_left_hinge_open_cutout.stl"]="Left Hinge - Open Cutout"
-            ["metalio_top_hinge_captive_buttons.stl"]="Top Hinge - Captive Buttons"
-            ["metalio_top_hinge_open_cutout.stl"]="Top Hinge - Open Cutout"
-            ["test_slice_hinge_latch_left.stl"]="Test Slice - Hinge & Latch (Left)"
-            ["test_slice_hinge_latch_top.stl"]="Test Slice - Hinge & Latch (Top)"
-            ["test_slice_captive_buttons.stl"]="Test Slice - Captive Buttons"
-            ["metalio_captive_buttons_only.stl"]="Captive Buttons Only"
+            ["metalio_top_hinge_light.stl"]="Top Hinge - Light"
+            ["metalio_top_hinge_standard.stl"]="Top Hinge - Standard"
+            ["metalio_top_hinge_heavy.stl"]="Top Hinge - Heavy"
+            ["metalio_left_hinge_light.stl"]="Left Hinge - Light (Default)"
+            ["metalio_left_hinge_standard.stl"]="Left Hinge - Standard"
+            ["metalio_left_hinge_heavy.stl"]="Left Hinge - Heavy"
+            ["metalio_captive_buttons_light_standard.stl"]="Captive Buttons Only (Light / Standard)"
+            ["metalio_captive_buttons_heavy.stl"]="Captive Buttons Only (Heavy)"
           )
 
           for outfile in "${!PRESETS[@]}"; do
