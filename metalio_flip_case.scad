@@ -125,7 +125,7 @@ hinge_r             = 2.50;
 hinge_z             = 2.35;
 hinge_wall_gap      = 0.20;
 left_hinge_knuckles = 7;
-top_hinge_knuckles  = 5;
+top_hinge_knuckles  = 7;
 hinge_gap           = 0.16;
 hinge_tol           = 0.14; // 0.14 = firm damped friction | 0.16 = medium | 0.20 = free/PETG
 hinge_pin_r         = 1.35;
@@ -189,8 +189,8 @@ eff_top_bevel     = is_thin ? 0.32 : top_bevel;
 eff_lid_bevel     = is_thin ? 0.32 : lid_bevel;
 eff_hinge_r       = is_thin ? 2.05 : hinge_r;
 eff_hinge_z       = is_thin ? 1.90 : hinge_z;
-eff_hinge_pin_r   = is_thin ? 1.15 : hinge_pin_r;
-eff_hinge_pin_h   = is_thin ? 1.05 : hinge_pin_h;
+eff_hinge_pin_r   = is_thin ? 1.20 : hinge_pin_r;
+eff_hinge_pin_h   = is_thin ? 1.10 : hinge_pin_h;
 eff_spine_chamfer = is_thin ? 0.25 : spine_chamfer;
 eff_grip_depth    = is_thin ? 0.00 : grip_depth;
 
@@ -972,14 +972,14 @@ module canonical_outer_knuckles(x_axis, web_x_target, h_len, n_knuckles) {
 
             translate([x_axis, ym0 + 0.05, eff_hinge_z])
                 rotate([90, 0, 0])
-                    cylinder(r1 = eff_hinge_pin_r + hinge_tol + 0.05,
+                    cylinder(r1 = eff_hinge_pin_r + hinge_tol,
                              r2 = 0.25,
-                             h  = eff_hinge_pin_h + hinge_tol + 0.45);
+                             h  = eff_hinge_pin_h + hinge_tol + 0.15);
             translate([x_axis, ym1 - 0.05, eff_hinge_z])
                 rotate([-90, 0, 0])
-                    cylinder(r1 = eff_hinge_pin_r + hinge_tol + 0.05,
+                    cylinder(r1 = eff_hinge_pin_r + hinge_tol,
                              r2 = 0.25,
-                             h  = eff_hinge_pin_h + hinge_tol + 0.45);
+                             h  = eff_hinge_pin_h + hinge_tol + 0.15);
         }
     }
 }
@@ -1002,14 +1002,15 @@ module canonical_spine(h_len, n_knuckles) {
             }
         }
 
-        bar_x0 = hinge2_x + eff_hinge_r + hinge_wall_gap;
-        bar_x1 = hinge1_x - eff_hinge_r - hinge_wall_gap;
+        spine_t = max(eff_lid_t, 1.44);
+        bar_x0  = hinge2_x + eff_hinge_r + hinge_wall_gap;
+        bar_x1  = hinge1_x - eff_hinge_r - hinge_wall_gap;
         if (bar_x1 > bar_x0 + 2 * eff_spine_chamfer + 0.2) {
             hull() {
                 translate([bar_x0 + eff_spine_chamfer, 0, 0])
                     cube([bar_x1 - bar_x0 - 2 * eff_spine_chamfer, h_len, 0.05]);
                 translate([bar_x0, 0, eff_spine_chamfer])
-                    cube([bar_x1 - bar_x0, h_len, eff_lid_t - eff_spine_chamfer]);
+                    cube([bar_x1 - bar_x0, h_len, spine_t - eff_spine_chamfer]);
             }
         }
 
@@ -1017,7 +1018,7 @@ module canonical_spine(h_len, n_knuckles) {
             y0 = i * k_step + hinge_gap / 2;
             y1 = (i + 1) * k_step - hinge_gap / 2;
             translate([hinge2_x, y0, 0])
-                cube([hinge1_x - hinge2_x, y1 - y0, eff_lid_t]);
+                cube([hinge1_x - hinge2_x, y1 - y0, spine_t]);
         }
     }
 }
