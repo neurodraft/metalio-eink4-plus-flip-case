@@ -12,6 +12,7 @@ shell_profile    = "ultralight"; // ["heavy", "lightweight", "ultralight"]
 // Independent inner-panel patterns when shell_profile == "ultralight" ("solid" fills flat like lightweight)
 ul_floor_pattern = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
 ul_lid_pattern   = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
+ul_rib_w         = 0.84;         // 0.84 = 2 pure 0.42mm wall lines (zero gap-fill) | 1.68 = 4 wall lines
 // "print" = flat on bed for STL export | "closed" = folded shut | "flipped_back" = 360° behind case
 preview_mode    = "print"; // ["print", "closed", "flipped_back"]
 // "none" = full case | "buttons" = 72mm right-wall button test | "buttons_only" = drop-in caps only | "hinge_latch" = hinge+latch test strip
@@ -210,7 +211,6 @@ ul_skin_t     = 0.48;
 ul_pocket_dep = max(0, eff_floor_t - ul_skin_t);
 ul_lid_dep    = max(0, eff_lid_t - ul_skin_t);
 ul_border     = 2.6;
-ul_rib_w      = 1.45;
 ul_rib_pitch  = 16.0;
 
 in_w    = dev_base_w + pla_clearance;
