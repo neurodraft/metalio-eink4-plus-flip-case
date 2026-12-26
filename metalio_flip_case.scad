@@ -170,7 +170,7 @@ grip_depth        = 0.22;     // Inward groove depth ("grooves" mode on standard
 grip_w            = 1.25;
 grip_pitch        = 2.80;
 grip_z_margin     = 0.20;
-grip_z_top_margin = 1.20;
+grip_z_top_margin = 0.45;
 grip_y_margin     = 4.00;
 
 /* [Resolution] */
@@ -208,7 +208,7 @@ eff_latch_y_top = latch_y_top + y_wall_shift;
 ul_skin_t     = 0.48;
 ul_pocket_dep = max(0, eff_floor_t - ul_skin_t);
 ul_lid_dep    = max(0, eff_lid_t - ul_skin_t);
-ul_border     = 3.5;
+ul_border     = 2.6;
 ul_rib_w      = 1.45;
 ul_rib_pitch  = 16.0;
 
@@ -1431,7 +1431,7 @@ module case_assembly() {
                     case_latch_pad_bottom(lx);
                 }
                 if (enable_grips && grip_style == "ridges" && grip_protr > 0.05) {
-                    gz_min   = eff_bottom_bevel + grip_z_margin;
+                    gz_min   = eff_bottom_bevel * 0.72;
                     gz_max   = outer_h - eff_top_bevel - grip_z_top_margin;
                     gy_start = outer_r + grip_y_margin;
                     gy_end   = outer_l - outer_r - grip_y_margin;
