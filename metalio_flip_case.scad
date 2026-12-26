@@ -104,7 +104,7 @@ floor_t       = 1.50;
 lid_t         = 1.60;
 
 /* [Edge Bevels (mm)] */
-bottom_bevel  = 1.30;
+bottom_bevel  = 2.10; // Curved 45°-start bottom fillet height (support-free ergonomic curve)
 top_bevel     = 0.55;
 lid_bevel     = 0.55;
 
@@ -184,7 +184,7 @@ is_ultralight = (shell_profile == "ultralight");
 eff_wall_t        = is_thin ? 1.20 : wall_t;
 eff_floor_t       = is_thin ? 0.80 : floor_t;
 eff_lid_t         = is_thin ? 0.80 : lid_t;
-eff_bottom_bevel  = is_thin ? 0.80 : bottom_bevel;
+eff_bottom_bevel  = is_thin ? 1.85 : bottom_bevel;
 eff_top_bevel     = is_thin ? 0.32 : top_bevel;
 eff_lid_bevel     = is_thin ? 0.32 : lid_bevel;
 eff_hinge_r       = is_thin ? 2.05 : hinge_r;
@@ -309,15 +309,20 @@ module pill_2d(w, h) {
 }
 
 module corner_post(r, h, bb, tb) {
+    // 45°-start curved bottom fillet: starts at 45° on Z=0 (100% support-free) and curves smoothly to vertical
+    arc_steps = 8;
+    R_arc     = bb * sqrt(2);
+    x_inset   = bb * (sqrt(2) - 1);
+    arc_pts   = [for (i = [0 : arc_steps])
+        let(a = -45 + 45 * (i / arc_steps))
+        [r - R_arc * (1 - cos(a)), bb + R_arc * sin(a)]
+    ];
     rotate_extrude() {
-        polygon([
-            [0,      0],
-            [r - bb, 0],
-            [r,      bb],
-            [r,      h - tb],
-            [r - tb, h],
-            [0,      h]
-        ]);
+        polygon(concat(
+            [[0, 0]],
+            arc_pts,
+            [[r, h - tb], [r - tb, h], [0, h]]
+        ));
     }
 }
 
@@ -352,13 +357,24 @@ module inner_cavity() {
     top_r   = max(0.5, outer_r - top_off);
 
     if (ib > 0.01) {
-        hull() {
-            translate([bot_off, bot_off, eff_floor_t])
-                linear_extrude(height = 0.02)
-                    rounded_rect_2d(bot_w, bot_l, bot_r);
-            translate([eff_wall_t, eff_wall_t, eff_floor_t + ib])
-                linear_extrude(height = 0.02)
-                    rounded_rect_2d(in_w, in_l, in_r);
+        // Curved inner bottom profile mirroring the device's curved back edge
+        ib_steps = 5;
+        R_ib     = ib * sqrt(2);
+        for (i = [0 : ib_steps - 1]) {
+            a0 = -45 + 45 * (i / ib_steps);
+            a1 = -45 + 45 * ((i + 1) / ib_steps);
+            off0 = eff_wall_t + R_ib * (1 - cos(a0));
+            off1 = eff_wall_t + R_ib * (1 - cos(a1));
+            z0   = eff_floor_t + ib + R_ib * sin(a0);
+            z1   = eff_floor_t + ib + R_ib * sin(a1);
+            hull() {
+                translate([off0, off0, z0])
+                    linear_extrude(height = 0.02)
+                        rounded_rect_2d(outer_w - 2 * off0, outer_l - 2 * off0, max(0.5, outer_r - off0));
+                translate([off1, off1, z1])
+                    linear_extrude(height = 0.02)
+                        rounded_rect_2d(outer_w - 2 * off1, outer_l - 2 * off1, max(0.5, outer_r - off1));
+            }
         }
     }
 
@@ -442,7 +458,7 @@ module right_side_cutout() {
 }
 
 module captive_button_boss() {
-    z0   = eff_bottom_bevel + 0.15;
+    z0   = eff_bottom_bevel * 0.72;
     z1   = outer_h - eff_top_bevel - 0.15;
     zc   = (z0 + z1) / 2;
     yc   = (c_boss_y0 + c_boss_y1) / 2;
