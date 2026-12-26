@@ -262,7 +262,7 @@ l_thick       = 0.80; // 2 solid 0.4mm perimeters for flexible PLA spring arm
 l_pad_out     = is_thin ? 0.35 : 0.00; // Subtle local beveled latch pad on thin walls so recess never pierces wall
 l_recess_dep  = is_thin ? 0.65 : 0.75;
 l_gap         = 0.14;
-l_tooth_depth = ((latch_style == "bevel_catch") ? 0.28 : 0.44) + latch_grab_adjust;
+l_tooth_depth = ((latch_style == "bevel_catch") ? 0.34 : 0.44) + latch_grab_adjust;
 l_tooth_z_off = 0.90;
 
 // Shared boss & captive geometry
