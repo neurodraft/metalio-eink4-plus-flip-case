@@ -186,6 +186,7 @@ is_ultralight = (shell_profile == "ultralight");
 eff_wall_t        = is_thin ? 1.20 : wall_t;
 eff_floor_t       = is_thin ? 0.80 : floor_t;
 eff_lid_t         = is_thin ? 0.80 : lid_t;
+eff_lip_overhang  = is_thin ? lip_overhang : min(lip_overhang, 0.70); // Keeps 1.6mm heavy walls easy to snap in PLA
 eff_bottom_bevel  = is_thin ? 2.40 : bottom_bevel;
 eff_top_bevel     = is_thin ? 0.32 : top_bevel;
 eff_lid_bevel     = is_thin ? 0.32 : lid_bevel;
@@ -369,7 +370,7 @@ module inner_cavity() {
     bot_l   = in_l - 2 * ib;
     bot_r   = max(0.5, in_r - ib);
 
-    lip_off = eff_wall_t + lip_overhang;
+    lip_off = eff_wall_t + eff_lip_overhang;
     lip_w   = outer_w - 2 * lip_off;
     lip_l   = outer_l - 2 * lip_off;
     lip_r   = max(0.5, outer_r - lip_off);
@@ -413,8 +414,8 @@ module inner_cavity() {
     for (i = [0 : lip_steps - 1]) {
         a0   = lip_ang * (i / lip_steps);
         a1   = lip_ang * ((i + 1) / lip_steps);
-        off0 = eff_wall_t + lip_overhang * ((1 - cos(a0)) / (1 - cos(lip_ang)));
-        off1 = eff_wall_t + lip_overhang * ((1 - cos(a1)) / (1 - cos(lip_ang)));
+        off0 = eff_wall_t + eff_lip_overhang * ((1 - cos(a0)) / (1 - cos(lip_ang)));
+        off1 = eff_wall_t + eff_lip_overhang * ((1 - cos(a1)) / (1 - cos(lip_ang)));
         z0   = cavity_z_top + lip_dz * (sin(a0) / sin(lip_ang));
         z1   = cavity_z_top + lip_dz * (sin(a1) / sin(lip_ang));
         hull() {
@@ -442,10 +443,10 @@ module inner_cavity() {
 }
 
 module corner_slit(cx, cy, angle) {
-    r_start  = max(0, outer_r - eff_wall_t - lip_overhang - 2.0);
+    r_start  = max(0, outer_r - eff_wall_t - eff_lip_overhang - 2.0);
     r_len    = (outer_r - r_start) + 4.0;
     rad      = slit_w / 2;
-    z_bottom = max(eff_bottom_bevel + 0.30, eff_floor_t + slit_z_margin);
+    z_bottom = max(eff_bottom_bevel * 0.75, eff_floor_t + slit_z_margin);
 
     translate([cx, cy, 0])
         rotate([0, 0, angle])
