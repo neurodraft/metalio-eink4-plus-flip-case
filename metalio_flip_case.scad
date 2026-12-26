@@ -30,7 +30,7 @@ btn_z_rel          = 4.10;  // Button center height above inner floor
 btn_h              = 2.80;  // Pill window height (Z)
 
 // Drop-in Captive Cap settings ("captive_buttons")
-btn_boss_out            = 1.25;  // Local beveled swell on right wall (gives extra inner depth)
+btn_boss_out            = 0.85;  // Slim beveled swell on right wall (2 solid perimeters on thin walls, 3 on standard)
 captive_tol             = 0.30;  // Radial sliding clearance around each cap
 captive_flange_t        = 0.64;  // Rear retaining flange thickness (4 layers @ 0.16mm)
 captive_btn_recess      = 0.56;  // Inner recess clearance so wall flex doesn't pre-press switches
@@ -162,13 +162,15 @@ right_cut_y_max_rel = 103.53;
 right_cut_inset     = 2.19;
 right_cut_r         = 3.50;
 
-/* [Side Grip Grooves] */
+/* [Side Grip Ridges / Grooves] */
 enable_grips      = true;
-grip_depth        = 0.22;
-grip_w            = 1.50;
-grip_pitch        = 3.00;
-grip_z_margin     = 0.45;
-grip_z_top_margin = 1.60;
+grip_style        = "ridges"; // ["ridges", "grooves"]
+grip_protr        = 0.35;     // Outward ridge protrusion ("ridges" mode — zero wall thinning)
+grip_depth        = 0.22;     // Inward groove depth ("grooves" mode on standard walls)
+grip_w            = 1.25;
+grip_pitch        = 2.80;
+grip_z_margin     = 0.20;
+grip_z_top_margin = 1.20;
 grip_y_margin     = 4.00;
 
 /* [Resolution] */
@@ -465,6 +467,22 @@ module y_wall_slot(cx, w, z_min, z_max, r, y_pos) {
             linear_extrude(height = cut_depth, center = true)
                 offset(r = rad) offset(r = -rad)
                     square([w, h], center = true);
+}
+
+module grip_ridge(x_pos, y_pos, dir_sign, z_min, z_max) {
+    // Support-free 45-deg beveled outward vertical micro-rib (zero wall thinning!)
+    p  = grip_protr;
+    h  = z_max - z_min;
+    w0 = grip_w;
+    w1 = max(0.35, w0 - 2 * p);
+    h1 = max(0.50, h - 2 * p);
+    zc = (z_min + z_max) / 2;
+    hull() {
+        translate([x_pos - dir_sign * 0.25, y_pos, zc])
+            cube([0.50, w0, h], center = true);
+        translate([x_pos + dir_sign * p, y_pos, zc])
+            cube([0.05, w1, h1], center = true);
+    }
 }
 
 module grip_groove(x_pos, y_pos, dir_sign, z_min, z_max) {
@@ -1412,6 +1430,23 @@ module case_assembly() {
                 for (lx = top_latch_xs) {
                     case_latch_pad_bottom(lx);
                 }
+                if (enable_grips && grip_style == "ridges" && grip_protr > 0.05) {
+                    gz_min   = eff_bottom_bevel + grip_z_margin;
+                    gz_max   = outer_h - eff_top_bevel - grip_z_top_margin;
+                    gy_start = outer_r + grip_y_margin;
+                    gy_end   = outer_l - outer_r - grip_y_margin;
+                    if (gz_max > gz_min + 1.0) {
+                        for (y = [gy_start : grip_pitch : gy_end]) {
+                            in_btn_zone = (right_button_style != "cutout") && (y >= c_boss_y0 - 1.2 && y <= c_boss_y1 + 1.2);
+                            if (!in_btn_zone && !near_any_pos(y, left_latch_ys, latch_w / 2 + 2.0)) {
+                                grip_ridge(outer_w, y, 1, gz_min, gz_max);
+                            }
+                            if (flip_edge == "top") {
+                                grip_ridge(0, y, -1, gz_min, gz_max);
+                            }
+                        }
+                    }
+                }
             }
 
             inner_cavity();
@@ -1469,7 +1504,7 @@ module case_assembly() {
             }
             case_pull_dip_cutout();
 
-            if (enable_grips && eff_grip_depth > 0.01) {
+            if (enable_grips && grip_style == "grooves" && eff_grip_depth > 0.01) {
                 gz_min   = eff_bottom_bevel + grip_z_margin;
                 gz_max   = outer_h - eff_top_bevel - grip_z_top_margin;
                 gy_start = outer_r + grip_y_margin;
