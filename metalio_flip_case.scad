@@ -314,18 +314,16 @@ module shaped_pill_2d(w, h, shape = "pill") {
         pill_2d(w, h);
     } else {
         r  = min(w, h) / 2 - 0.01;
-        rf = min(0.35, w / 4, h / 4);
+        rf = min(0.45, w / 4, h / 4);
         hull() {
             if (shape == "half_bot") {
                 translate([0, -h / 2 + r]) circle(r = r);
-                translate([0,  h / 2 - rf])
-                    offset(r = rf) offset(r = -rf)
-                        square([w, 2 * rf], center = true);
+                translate([-w / 2 + rf, h / 2 - rf]) circle(r = rf);
+                translate([ w / 2 - rf, h / 2 - rf]) circle(r = rf);
             } else {
                 translate([0,  h / 2 - r]) circle(r = r);
-                translate([0, -h / 2 + rf])
-                    offset(r = rf) offset(r = -rf)
-                        square([w, 2 * rf], center = true);
+                translate([-w / 2 + rf, -h / 2 + rf]) circle(r = rf);
+                translate([ w / 2 - rf, -h / 2 + rf]) circle(r = rf);
             }
         }
     }
