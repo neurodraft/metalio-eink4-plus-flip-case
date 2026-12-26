@@ -93,10 +93,10 @@ pull_dip_depth  = 0.70; // Very slight finger-catch dip on case rim under lip
 dev_base_w         = 71.15;
 dev_base_l         = 122.33;
 dev_base_r         = 5.71;
-dev_wall_h         = 5.50;
+dev_wall_h         = 4.90;
 dev_total_h        = 8.70;
 pla_clearance      = 0.00;
-inner_bottom_bevel = 1.10;
+inner_bottom_bevel = 1.85;
 
 /* [Slim Solid-Perimeter Shell (mm)] */
 wall_t        = 1.60;
@@ -104,7 +104,7 @@ floor_t       = 1.50;
 lid_t         = 1.60;
 
 /* [Edge Bevels (mm)] */
-bottom_bevel  = 2.10; // Curved 45°-start bottom fillet height (support-free ergonomic curve)
+bottom_bevel  = 2.60; // Larger curved 52°-start bottom fillet height (support-free @ 0.16mm)
 top_bevel     = 0.55;
 lid_bevel     = 0.55;
 
@@ -184,7 +184,7 @@ is_ultralight = (shell_profile == "ultralight");
 eff_wall_t        = is_thin ? 1.20 : wall_t;
 eff_floor_t       = is_thin ? 0.80 : floor_t;
 eff_lid_t         = is_thin ? 0.80 : lid_t;
-eff_bottom_bevel  = is_thin ? 1.85 : bottom_bevel;
+eff_bottom_bevel  = is_thin ? 2.40 : bottom_bevel;
 eff_top_bevel     = is_thin ? 0.32 : top_bevel;
 eff_lid_bevel     = is_thin ? 0.32 : lid_bevel;
 eff_hinge_r       = is_thin ? 2.05 : hinge_r;
@@ -309,12 +309,12 @@ module pill_2d(w, h) {
 }
 
 module corner_post(r, h, bb, tb) {
-    // 45°-start curved bottom fillet: starts at 45° on Z=0 (100% support-free) and curves smoothly to vertical
-    arc_steps = 8;
-    R_arc     = bb * sqrt(2);
-    x_inset   = bb * (sqrt(2) - 1);
+    // Aggressive curved bottom fillet (-52° to 0° arc): deep ergonomic curve, clean @ 0.16mm layers
+    arc_steps = 10;
+    start_ang = 52;
+    R_arc     = bb / sin(start_ang);
     arc_pts   = [for (i = [0 : arc_steps])
-        let(a = -45 + 45 * (i / arc_steps))
+        let(a = -start_ang + start_ang * (i / arc_steps))
         [r - R_arc * (1 - cos(a)), bb + R_arc * sin(a)]
     ];
     rotate_extrude() {
@@ -357,12 +357,13 @@ module inner_cavity() {
     top_r   = max(0.5, outer_r - top_off);
 
     if (ib > 0.01) {
-        // Curved inner bottom profile mirroring the device's curved back edge
-        ib_steps = 5;
-        R_ib     = ib * sqrt(2);
+        // Larger curved inner bottom profile (-52° to 0°) mirroring the device's curved back edge
+        ib_steps  = 7;
+        ib_ang    = 52;
+        R_ib      = ib / sin(ib_ang);
         for (i = [0 : ib_steps - 1]) {
-            a0 = -45 + 45 * (i / ib_steps);
-            a1 = -45 + 45 * ((i + 1) / ib_steps);
+            a0 = -ib_ang + ib_ang * (i / ib_steps);
+            a1 = -ib_ang + ib_ang * ((i + 1) / ib_steps);
             off0 = eff_wall_t + R_ib * (1 - cos(a0));
             off1 = eff_wall_t + R_ib * (1 - cos(a1));
             z0   = eff_floor_t + ib + R_ib * sin(a0);
@@ -382,16 +383,17 @@ module inner_cavity() {
         linear_extrude(height = cavity_z_top - (eff_floor_t + ib))
             rounded_rect_2d(in_w, in_l, in_r);
 
-    // Curved cavity-side retaining lip fillet (vertical tangent at cavity_z_top -> <=44° at lip_z_peak, support-free)
-    lip_steps = 5;
+    // Larger aggressive curved cavity-side retaining lip fillet (vertical tangent -> ~48° at lip_z_peak)
+    lip_steps = 7;
+    lip_ang   = 55;
     lip_dz    = lip_z_peak - cavity_z_top;
     for (i = [0 : lip_steps - 1]) {
-        a0   = 45 * (i / lip_steps);
-        a1   = 45 * ((i + 1) / lip_steps);
-        off0 = eff_wall_t + lip_overhang * ((1 - cos(a0)) / (1 - cos(45)));
-        off1 = eff_wall_t + lip_overhang * ((1 - cos(a1)) / (1 - cos(45)));
-        z0   = cavity_z_top + lip_dz * (sin(a0) / sin(45));
-        z1   = cavity_z_top + lip_dz * (sin(a1) / sin(45));
+        a0   = lip_ang * (i / lip_steps);
+        a1   = lip_ang * ((i + 1) / lip_steps);
+        off0 = eff_wall_t + lip_overhang * ((1 - cos(a0)) / (1 - cos(lip_ang)));
+        off1 = eff_wall_t + lip_overhang * ((1 - cos(a1)) / (1 - cos(lip_ang)));
+        z0   = cavity_z_top + lip_dz * (sin(a0) / sin(lip_ang));
+        z1   = cavity_z_top + lip_dz * (sin(a1) / sin(lip_ang));
         hull() {
             translate([off0, off0, z0 - 0.01])
                 linear_extrude(height = 0.02)
@@ -469,7 +471,7 @@ module right_side_cutout() {
 }
 
 module captive_button_boss() {
-    z0   = eff_bottom_bevel * 0.72;
+    z0   = eff_bottom_bevel * 0.65;
     z1   = outer_h - eff_top_bevel - 0.15;
     zc   = (z0 + z1) / 2;
     yc   = (c_boss_y0 + c_boss_y1) / 2;
