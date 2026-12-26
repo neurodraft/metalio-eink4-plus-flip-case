@@ -25,7 +25,7 @@ test_slice_mode = "none"; // ["none", "hinge_latch", "buttons", "buttons_only"]
 // "cutout"           = open side cutaway
 right_button_style = "captive_buttons"; // ["captive_buttons", "cutout", "pip_captive", "button_cartridge", "flex_buttons"]
 split_rocker       = true;  // Splits long middle rocker into 2 independent buttons (prevents jamming)
-rocker_split_gap   = 2.00;  // Solid wall divider between Volume Down & Volume Up
+rocker_split_gap   = 1.40;  // Solid wall divider between Volume Down & Volume Up
 btn_z_rel          = 4.10;  // Button center height above inner floor
 btn_h              = 2.80;  // Pill window height (Z)
 
@@ -268,19 +268,19 @@ c_flange_mz  = 0.55;
 c_boss_y0    = eff_btn1_y - btn1_len / 2 - 3.4;
 c_boss_y1    = eff_btn3_y + btn3_len / 2 + 3.4;
 
-// Active captive button list: [y_center, length, is_single_rocker, pip_tab_offsets, has_tactile_dot]
+// Active captive button list: [y_center, length, is_single_rocker, pip_tab_offsets, has_tactile_dot, pill_shape]
 rocker_half_l  = (btn2_len - rocker_split_gap) / 2;
 rocker_half_dy = (rocker_split_gap + rocker_half_l) / 2;
 
 captive_btn_specs = split_rocker ? [
-    [eff_btn1_y,                  btn1_len,      false, [0],           false],
-    [eff_btn2_y - rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   false],
-    [eff_btn2_y + rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   true ],
-    [eff_btn3_y,                  btn3_len,      false, [-3.5, 3.5],   false]
+    [eff_btn1_y,                  btn1_len,      false, [0],           false, "pill"    ],
+    [eff_btn2_y - rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   false, "half_bot"],
+    [eff_btn2_y + rocker_half_dy, rocker_half_l, false, [-3.0, 3.0],   true,  "half_top"],
+    [eff_btn3_y,                  btn3_len,      false, [-3.5, 3.5],   false, "pill"    ]
 ] : [
-    [eff_btn1_y, btn1_len, false, [0],            false],
-    [eff_btn2_y, btn2_len, true,  [-9.0, 0, 9.0], false],
-    [eff_btn3_y, btn3_len, false, [-3.5, 3.5],    false]
+    [eff_btn1_y, btn1_len, false, [0],            false, "pill"],
+    [eff_btn2_y, btn2_len, true,  [-9.0, 0, 9.0], false, "pill"],
+    [eff_btn3_y, btn3_len, false, [-3.5, 3.5],    false, "pill"]
 ];
 
 // Flush cartridge geometry
@@ -306,6 +306,29 @@ module rounded_rect_2d(w, l, r) {
 module pill_2d(w, h) {
     r = min(w, h) / 2 - 0.01;
     offset(r = r) offset(r = -r) square([w, h], center = true);
+}
+
+// Half-pill helper: "pill" = both ends round | "half_bot" = -Y round, +Y flat | "half_top" = +Y round, -Y flat
+module shaped_pill_2d(w, h, shape = "pill") {
+    if (shape == "pill") {
+        pill_2d(w, h);
+    } else {
+        r  = min(w, h) / 2 - 0.01;
+        rf = min(0.35, w / 4, h / 4);
+        hull() {
+            if (shape == "half_bot") {
+                translate([0, -h / 2 + r]) circle(r = r);
+                translate([0,  h / 2 - rf])
+                    offset(r = rf) offset(r = -rf)
+                        square([w, 2 * rf], center = true);
+            } else {
+                translate([0,  h / 2 - r]) circle(r = r);
+                translate([0, -h / 2 + rf])
+                    offset(r = rf) offset(r = -rf)
+                        square([w, 2 * rf], center = true);
+            }
+        }
+    }
 }
 
 module corner_post(r, h, bb, tb) {
@@ -471,7 +494,7 @@ module right_side_cutout() {
 }
 
 module captive_button_boss() {
-    z0   = eff_bottom_bevel * 0.65;
+    z0   = eff_bottom_bevel * 0.55;
     z1   = outer_h - eff_top_bevel - 0.15;
     zc   = (z0 + z1) / 2;
     yc   = (c_boss_y0 + c_boss_y1) / 2;
@@ -812,7 +835,7 @@ module button_cartridge_placed(assembled = false) {
 // Separate Drop-In Captive Caps ("captive_buttons") — Improved Clearance
 // =========================================================
 
-module captive_button_pocket(y_c, len_y) {
+module captive_button_pocket(y_c, len_y, shape = "pill") {
     x_in  = outer_w - eff_wall_t;
     p_len = len_y + 2 * c_flange_my + captive_pocket_y_margin;
     p_h   = btn_h + 2 * c_flange_mz + captive_pocket_z_margin;
@@ -821,7 +844,7 @@ module captive_button_pocket(y_c, len_y) {
     translate([x_in + c_pocket_dep - 0.2, y_c, btn_z_c])
         rotate([0, 90, 0])
             linear_extrude(height = c_outer_wall + 1.5)
-                pill_2d(btn_h, len_y);
+                shaped_pill_2d(btn_h, len_y, shape);
 
     hull() {
         translate([x_in - 0.8, y_c - p_len / 2, z_bot])
@@ -833,11 +856,11 @@ module captive_button_pocket(y_c, len_y) {
 
 module captive_buttons_cutouts() {
     for (b = captive_btn_specs) {
-        captive_button_pocket(b[0], b[1]);
+        captive_button_pocket(b[0], b[1], b[5]);
     }
 }
 
-module captive_button_cap(len_y, is_rocker = false, tactile_dot = false) {
+module captive_button_cap(len_y, is_rocker = false, tactile_dot = false, shape = "pill") {
     f_len  = len_y + 2 * c_flange_my;
     f_h    = btn_h + 2 * c_flange_mz;
     c_len  = len_y - 2 * captive_tol;
@@ -853,15 +876,15 @@ module captive_button_cap(len_y, is_rocker = false, tactile_dot = false) {
 
             translate([0, 0, captive_flange_t - 0.05])
                 linear_extrude(height = stem_h - ch + 0.05)
-                    pill_2d(c_h, c_len);
+                    shaped_pill_2d(c_h, c_len, shape);
 
             hull() {
                 translate([0, 0, captive_flange_t + stem_h - ch - 0.02])
                     linear_extrude(height = 0.02)
-                        pill_2d(c_h, c_len);
+                        shaped_pill_2d(c_h, c_len, shape);
                 translate([0, 0, captive_flange_t + stem_h - 0.02])
                     linear_extrude(height = 0.02)
-                        pill_2d(c_h - 2 * ch, c_len - 2 * ch);
+                        shaped_pill_2d(c_h - 2 * ch, c_len - 2 * ch, shape);
             }
 
             if (tactile_dot && captive_tactile_dot && captive_dot_h > 0.05) {
@@ -883,12 +906,12 @@ module captive_buttons_parts(assembled = false) {
     for (b = captive_btn_specs) {
         if (!assembled) {
             translate([outer_w + btn_boss_out + 6.5, b[0], 0])
-                captive_button_cap(b[1], b[2], b[4]);
+                captive_button_cap(b[1], b[2], b[4], b[5]);
         } else {
             color("DarkOrange")
             translate([outer_w - eff_wall_t + captive_btn_recess, b[0], btn_z_c])
                 rotate([0, 90, 0])
-                    captive_button_cap(b[1], b[2], b[4]);
+                    captive_button_cap(b[1], b[2], b[4], b[5]);
         }
     }
 }
