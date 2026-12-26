@@ -851,11 +851,16 @@ module captive_button_pocket(y_c, len_y, shape = "pill") {
             linear_extrude(height = c_outer_wall + 1.5)
                 shaped_pill_2d(btn_h, len_y, shape);
 
+    // Pocket body open into the inner cavity (below lip_z_peak)
+    translate([x_in - 1.1, y0_p, z_bot])
+        cube([c_pocket_dep + 1.1, p_len, p_h]);
+
+    // 45-deg self-supporting roof strictly inside wall (x >= x_in) so it never pierces the retaining lip bevel
     hull() {
-        translate([x_in - 0.8, y0_p, z_bot])
-            cube([c_pocket_dep + 0.8, p_len, p_h]);
-        translate([x_in - 0.8, y0_p, z_roof])
-            cube([0.1, p_len, 0.05]);
+        translate([x_in, y0_p, z_bot + p_h - 0.05])
+            cube([c_pocket_dep, p_len, 0.05]);
+        translate([x_in, y0_p, z_roof])
+            cube([0.05, p_len, 0.05]);
     }
 }
 
