@@ -70,7 +70,7 @@ btn1_flex_len = 11.5;
 btn2_y_center = 67.25;
 btn2_len      = 27.3;
 
-btn3_y_center = 94.9;
+btn3_y_center = 94.4;
 btn3_len      = 13.5;
 
 /* [Elastic PLA Latch Style & Count] */
@@ -90,7 +90,7 @@ pull_tab_out    = 0.85; // Very slight outward lip on lid center
 pull_dip_depth  = 0.70; // Very slight finger-catch dip on case rim under lip
 
 /* [Device Cavity Dimensions (mm) — Snug Fit] */
-dev_base_w         = 71.25;
+dev_base_w         = 71.15;
 dev_base_l         = 122.33;
 dev_base_r         = 5.71;
 dev_wall_h         = 5.50;
