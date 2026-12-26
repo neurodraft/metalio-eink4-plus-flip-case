@@ -7,16 +7,18 @@
 /* [Flip Orientation, Preview & Test Print] */
 // "left" = hinged on left (-X) edge | "top" = hinged on top (+Y) edge
 flip_edge       = "left"; // ["left", "top"]
-// "heavy" = thick 1.6mm shell (~48g) | "lightweight" = solid 1.2mm wall / 0.8mm floor & lid (~27g) | "ultralight" = 1.2mm wall + patterned 0.48mm inner panels (~22g)
-shell_profile    = "ultralight"; // ["heavy", "lightweight", "ultralight"]
-// Independent inner-panel patterns when shell_profile == "ultralight" ("solid" fills flat like lightweight)
+// "heavy" = thick 1.6mm armor shell (~46g) | "standard" = solid 1.2mm wall / 0.8mm floor & lid (~26g) | "light" = 1.2mm wall + patterned 0.48mm inner panels (~21g)
+shell_profile    = "light"; // ["heavy", "standard", "light"]
+// Independent inner-panel patterns when shell_profile == "light" ("solid" fills flat like standard)
 ul_floor_pattern = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
 ul_lid_pattern   = "isogrid";    // ["solid", "isogrid", "honeycomb", "concentric", "waves", "diagonal"]
 ul_rib_w         = 0.84;         // 0.84 = 2 pure 0.42mm wall lines (zero gap-fill) | 1.68 = 4 wall lines
 // "print" = flat on bed for STL export | "closed" = folded shut | "flipped_back" = 360° behind case
 preview_mode    = "print"; // ["print", "closed", "flipped_back"]
 // "none" = full case | "buttons" = 72mm right-wall button test | "buttons_only" = drop-in caps only | "hinge_latch" = hinge+latch test strip
-test_slice_mode = "none"; // ["none", "hinge_latch", "buttons", "buttons_only"]
+test_slice_mode          = "none"; // ["none", "hinge_latch", "buttons", "buttons_only"]
+// false = export case+hinge+lid only (recommended for multi-color button printing) | true = include loose buttons next to case
+include_buttons_in_print = false;
 
 /* [Right (+X) Side Buttons] */
 // "captive_buttons"  = 4 drop-in flanged caps (recommended for crisp feel)
@@ -167,7 +169,7 @@ right_cut_r         = 3.50;
 enable_grips      = true;
 grip_style        = "ridges"; // ["ridges", "grooves"]
 grip_protr        = 0.35;     // Outward ridge protrusion ("ridges" mode — zero wall thinning)
-grip_depth        = 0.22;     // Inward groove depth ("grooves" mode on standard walls)
+grip_depth        = 0.30;     // Inward groove depth (alternating ridge+groove wave on heavy 1.6mm walls)
 grip_w            = 1.25;
 grip_pitch        = 2.80;
 grip_z_margin     = 0.20;
@@ -180,8 +182,8 @@ $fn = 36;
 // =========================================================
 // Derived Dimensions & Hinge Kinematics
 // =========================================================
-is_thin       = (shell_profile != "heavy");
-is_ultralight = (shell_profile == "ultralight");
+is_thin  = (shell_profile != "heavy");
+is_light = (shell_profile == "light");
 
 // Effective shell, bevel, hinge & grip dimensions (all profiles share exact inner cavity, scaling outward only)
 eff_wall_t        = is_thin ? 1.20 : wall_t;
@@ -206,7 +208,7 @@ eff_btn3_y      = btn3_y_center + y_wall_shift;
 eff_latch_y_bot = latch_y_bottom + y_wall_shift;
 eff_latch_y_top = latch_y_top + y_wall_shift;
 
-// Ultralight inner weight-relief pocket settings (0.48mm = 3 solid layers @ 0.16mm)
+// Light inner weight-relief pocket settings (0.48mm = 3 solid layers @ 0.16mm)
 ul_skin_t     = 0.48;
 ul_pocket_dep = max(0, eff_floor_t - ul_skin_t);
 ul_lid_dep    = max(0, eff_lid_t - ul_skin_t);
@@ -487,15 +489,19 @@ module grip_ridge(x_pos, y_pos, dir_sign, z_min, z_max) {
 }
 
 module grip_groove(x_pos, y_pos, dir_sign, z_min, z_max) {
-    h = z_max - z_min;
-    rad = grip_w / 2;
-    translate([x_pos + dir_sign * (eff_grip_depth - 1.0), y_pos, (z_min + z_max) / 2])
-        rotate([0, 90, 0])
-            linear_extrude(height = 2.0, center = true)
-                hull() {
-                    translate([-(h/2 - rad), 0]) circle(r = rad);
-                    translate([ (h/2 - rad), 0]) circle(r = rad);
-                }
+    // Support-free 45-deg beveled inward micro-groove (exact mirror of grip_ridge, for heavy 1.6mm walls)
+    d  = eff_grip_depth;
+    h  = z_max - z_min;
+    w0 = grip_w;
+    w1 = max(0.35, w0 - 2 * d);
+    h1 = max(0.50, h - 2 * d);
+    zc = (z_min + z_max) / 2;
+    hull() {
+        translate([x_pos - dir_sign * 0.25, y_pos, zc])
+            cube([0.50, w0, h], center = true);
+        translate([x_pos + dir_sign * d, y_pos, zc])
+            cube([0.05, w1, h1], center = true);
+    }
 }
 
 module right_side_cutout() {
@@ -1143,7 +1149,7 @@ module lid_plate_at(x0, y0) {
                 linear_extrude(height = eff_lid_t - eff_lid_bevel)
                     rounded_rect_2d(outer_w, outer_l, outer_r);
         }
-        if (is_ultralight) {
+        if (is_light) {
             ultralight_ribbed_pocket_cutout(x0, y0, outer_w, outer_l, ul_skin_t, ul_lid_dep, ul_lid_pattern);
         }
     }
@@ -1452,7 +1458,7 @@ module case_assembly() {
 
             inner_cavity();
 
-            if (is_ultralight) {
+            if (is_light) {
                 ultralight_ribbed_pocket_cutout(0, 0, outer_w, outer_l, ul_skin_t, ul_pocket_dep, ul_floor_pattern);
             }
 
@@ -1505,19 +1511,23 @@ module case_assembly() {
             }
             case_pull_dip_cutout();
 
-            if (enable_grips && grip_style == "grooves" && eff_grip_depth > 0.01) {
-                gz_min   = eff_bottom_bevel + grip_z_margin;
+            if (enable_grips && eff_grip_depth > 0.01 && (grip_style == "grooves" || grip_style == "ridges")) {
+                gz_min   = eff_bottom_bevel * 0.72;
                 gz_max   = outer_h - eff_top_bevel - grip_z_top_margin;
                 gy_start = outer_r + grip_y_margin;
                 gy_end   = outer_l - outer_r - grip_y_margin;
-                if (gz_max > gz_min + grip_w) {
+                y_off    = (grip_style == "ridges") ? (grip_pitch / 2) : 0;
+                if (gz_max > gz_min + 1.0) {
                     for (y = [gy_start : grip_pitch : gy_end]) {
-                        in_btn_zone = (right_button_style != "cutout") && (y >= c_boss_y0 - 1.0 && y <= c_boss_y1 + 1.0);
-                        if (!in_btn_zone && !near_any_pos(y, left_latch_ys, latch_w / 2 + 1.5)) {
-                            grip_groove(outer_w, y, -1, gz_min, gz_max);
-                        }
-                        if (flip_edge == "top") {
-                            grip_groove(0, y, 1, gz_min, gz_max);
+                        yg = y + y_off;
+                        if (yg <= gy_end + 0.01) {
+                            in_btn_zone = (right_button_style != "cutout") && (yg >= c_boss_y0 - 1.2 && yg <= c_boss_y1 + 1.2);
+                            if (!in_btn_zone && !near_any_pos(yg, left_latch_ys, latch_w / 2 + 2.0)) {
+                                grip_groove(outer_w, yg, -1, gz_min, gz_max);
+                            }
+                            if (flip_edge == "top") {
+                                grip_groove(0, yg, 1, gz_min, gz_max);
+                            }
                         }
                     }
                 }
@@ -1564,7 +1574,9 @@ module full_assembly() {
     if (preview_mode == "print") {
         spine_assembly();
         lid_assembly();
-        external_button_parts(assembled = false);
+        if (include_buttons_in_print) {
+            external_button_parts(assembled = false);
+        }
     } else if (preview_mode == "closed") {
         external_button_parts(assembled = true);
         if (flip_edge == "left") {

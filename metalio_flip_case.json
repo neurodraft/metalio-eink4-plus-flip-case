@@ -1,9 +1,9 @@
 {
     "fileFormatVersion": "1",
     "parameterSets": {
-        "Left Hinge - Ultralight (Default)": {
+        "Left Hinge - Light (Default)": {
             "flip_edge": "left",
-            "shell_profile": "ultralight",
+            "shell_profile": "light",
             "right_button_style": "captive_buttons",
             "split_rocker": true,
             "latch_style": "bevel_catch",
@@ -11,9 +11,9 @@
             "preview_mode": "print",
             "test_slice_mode": "none"
         },
-        "Left Hinge - Lightweight": {
+        "Left Hinge - Standard": {
             "flip_edge": "left",
-            "shell_profile": "lightweight",
+            "shell_profile": "standard",
             "right_button_style": "captive_buttons",
             "split_rocker": true,
             "latch_style": "bevel_catch",
@@ -31,9 +31,9 @@
             "preview_mode": "print",
             "test_slice_mode": "none"
         },
-        "Left Hinge - Open Cutout (Ultralight)": {
+        "Left Hinge - Open Cutout (Light)": {
             "flip_edge": "left",
-            "shell_profile": "ultralight",
+            "shell_profile": "light",
             "right_button_style": "cutout",
             "latch_style": "bevel_catch",
             "latch_count": 2,
@@ -49,9 +49,9 @@
             "preview_mode": "print",
             "test_slice_mode": "none"
         },
-        "Top Hinge - Ultralight": {
+        "Top Hinge - Light": {
             "flip_edge": "top",
-            "shell_profile": "ultralight",
+            "shell_profile": "light",
             "right_button_style": "captive_buttons",
             "split_rocker": true,
             "latch_style": "bevel_catch",
@@ -59,9 +59,9 @@
             "preview_mode": "print",
             "test_slice_mode": "none"
         },
-        "Top Hinge - Lightweight": {
+        "Top Hinge - Standard": {
             "flip_edge": "top",
-            "shell_profile": "lightweight",
+            "shell_profile": "standard",
             "right_button_style": "captive_buttons",
             "split_rocker": true,
             "latch_style": "bevel_catch",
@@ -79,9 +79,9 @@
             "preview_mode": "print",
             "test_slice_mode": "none"
         },
-        "Top Hinge - Open Cutout (Ultralight)": {
+        "Top Hinge - Open Cutout (Light)": {
             "flip_edge": "top",
-            "shell_profile": "ultralight",
+            "shell_profile": "light",
             "right_button_style": "cutout",
             "latch_style": "bevel_catch",
             "latch_count": 2,
@@ -97,9 +97,9 @@
             "preview_mode": "print",
             "test_slice_mode": "none"
         },
-        "Test Slice - Hinge & Latch (Left - Ultralight)": {
+        "Test Slice - Hinge & Latch (Left - Light)": {
             "flip_edge": "left",
-            "shell_profile": "ultralight",
+            "shell_profile": "light",
             "right_button_style": "captive_buttons",
             "split_rocker": true,
             "latch_style": "bevel_catch",
@@ -107,9 +107,9 @@
             "preview_mode": "print",
             "test_slice_mode": "hinge_latch"
         },
-        "Test Slice - Hinge & Latch (Top - Ultralight)": {
+        "Test Slice - Hinge & Latch (Top - Light)": {
             "flip_edge": "top",
-            "shell_profile": "ultralight",
+            "shell_profile": "light",
             "right_button_style": "captive_buttons",
             "split_rocker": true,
             "latch_style": "bevel_catch",
@@ -129,7 +129,7 @@
         },
         "Test Slice - Captive Buttons": {
             "flip_edge": "left",
-            "shell_profile": "ultralight",
+            "shell_profile": "light",
             "right_button_style": "captive_buttons",
             "split_rocker": true,
             "latch_style": "bevel_catch",
@@ -137,9 +137,9 @@
             "preview_mode": "print",
             "test_slice_mode": "buttons"
         },
-        "Captive Buttons Only (Ultralight / Lightweight)": {
+        "Captive Buttons Only (Light / Standard)": {
             "flip_edge": "left",
-            "shell_profile": "ultralight",
+            "shell_profile": "light",
             "right_button_style": "captive_buttons",
             "split_rocker": true,
             "preview_mode": "print",

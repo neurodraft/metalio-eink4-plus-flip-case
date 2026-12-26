@@ -30,22 +30,14 @@ jobs:
         run: |
           mkdir -p dist
           declare -A PRESETS=(
-            ["metalio_left_hinge_ultralight.stl"]="Left Hinge - Ultralight (Default)"
-            ["metalio_left_hinge_lightweight.stl"]="Left Hinge - Lightweight"
-            ["metalio_left_hinge_heavy.stl"]="Left Hinge - Heavy"
-            ["metalio_left_hinge_open_cutout_ultralight.stl"]="Left Hinge - Open Cutout (Ultralight)"
-            ["metalio_left_hinge_open_cutout_heavy.stl"]="Left Hinge - Open Cutout (Heavy)"
-            ["metalio_top_hinge_ultralight.stl"]="Top Hinge - Ultralight"
-            ["metalio_top_hinge_lightweight.stl"]="Top Hinge - Lightweight"
+            ["metalio_top_hinge_light.stl"]="Top Hinge - Light"
+            ["metalio_top_hinge_standard.stl"]="Top Hinge - Standard"
             ["metalio_top_hinge_heavy.stl"]="Top Hinge - Heavy"
-            ["metalio_top_hinge_open_cutout_ultralight.stl"]="Top Hinge - Open Cutout (Ultralight)"
-            ["metalio_top_hinge_open_cutout_heavy.stl"]="Top Hinge - Open Cutout (Heavy)"
-            ["test_slice_hinge_latch_left_ultralight.stl"]="Test Slice - Hinge & Latch (Left - Ultralight)"
-            ["test_slice_hinge_latch_top_ultralight.stl"]="Test Slice - Hinge & Latch (Top - Ultralight)"
-            ["test_slice_hinge_latch_top_heavy.stl"]="Test Slice - Hinge & Latch (Top - Heavy)"
-            ["test_slice_captive_buttons.stl"]="Test Slice - Captive Buttons"
-            ["metalio_captive_buttons_only_ultralight.stl"]="Captive Buttons Only (Ultralight / Lightweight)"
-            ["metalio_captive_buttons_only_heavy.stl"]="Captive Buttons Only (Heavy)"
+            ["metalio_left_hinge_light.stl"]="Left Hinge - Light (Default)"
+            ["metalio_left_hinge_standard.stl"]="Left Hinge - Standard"
+            ["metalio_left_hinge_heavy.stl"]="Left Hinge - Heavy"
+            ["metalio_captive_buttons_light_standard.stl"]="Captive Buttons Only (Light / Standard)"
+            ["metalio_captive_buttons_heavy.stl"]="Captive Buttons Only (Heavy)"
           )
 
           for outfile in "${!PRESETS[@]}"; do
