@@ -109,7 +109,7 @@ top_bevel     = 0.55;
 lid_bevel     = 0.55;
 
 /* [PLA Retaining Lip (mm)] */
-lip_overhang  = 0.80;
+lip_overhang  = 1.00;
 lip_z_rel     = 7.30;
 lip_flat      = 0.25;
 lip_lead_in   = 0.50;
