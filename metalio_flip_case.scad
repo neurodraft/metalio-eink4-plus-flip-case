@@ -264,7 +264,7 @@ l_tooth_z_off = 0.90;
 c_pocket_dep = captive_flange_t + captive_btn_recess;
 c_outer_wall = eff_wall_t + btn_boss_out - c_pocket_dep;
 c_flange_my  = 0.65;
-c_flange_mz  = 0.55;
+c_flange_mz  = 0.40;
 c_boss_y0    = eff_btn1_y - btn1_len / 2 - 3.4;
 c_boss_y1    = eff_btn3_y + btn3_len / 2 + 3.4;
 
@@ -834,10 +834,17 @@ module button_cartridge_placed(assembled = false) {
 // =========================================================
 
 module captive_button_pocket(y_c, len_y, shape = "pill") {
-    x_in  = outer_w - eff_wall_t;
-    p_len = len_y + 2 * c_flange_my + captive_pocket_y_margin;
-    p_h   = btn_h + 2 * c_flange_mz + captive_pocket_z_margin;
-    z_bot = btn_z_c - p_h / 2;
+    x_in   = outer_w - eff_wall_t;
+    my_neg = (shape == "half_top") ? 0.35 : c_flange_my;
+    my_pos = (shape == "half_bot") ? 0.35 : c_flange_my;
+    ym_neg = (shape == "half_top") ? 0.15 : captive_pocket_y_margin / 2;
+    ym_pos = (shape == "half_bot") ? 0.15 : captive_pocket_y_margin / 2;
+    y0_p   = y_c - len_y / 2 - my_neg - ym_neg;
+    y1_p   = y_c + len_y / 2 + my_pos + ym_pos;
+    p_len  = y1_p - y0_p;
+    p_h    = btn_h + 2 * c_flange_mz + captive_pocket_z_margin;
+    z_bot  = btn_z_c - p_h / 2;
+    z_roof = min(z_bot + p_h + c_pocket_dep, outer_h - 0.64);
 
     translate([x_in + c_pocket_dep - 0.2, y_c, btn_z_c])
         rotate([0, 90, 0])
@@ -845,9 +852,9 @@ module captive_button_pocket(y_c, len_y, shape = "pill") {
                 shaped_pill_2d(btn_h, len_y, shape);
 
     hull() {
-        translate([x_in - 0.8, y_c - p_len / 2, z_bot])
+        translate([x_in - 0.8, y0_p, z_bot])
             cube([c_pocket_dep + 0.8, p_len, p_h]);
-        translate([x_in - 0.8, y_c - p_len / 2, z_bot + p_h + c_pocket_dep])
+        translate([x_in - 0.8, y0_p, z_roof])
             cube([0.1, p_len, 0.05]);
     }
 }
@@ -859,7 +866,10 @@ module captive_buttons_cutouts() {
 }
 
 module captive_button_cap(len_y, is_rocker = false, tactile_dot = false, shape = "pill") {
-    f_len  = len_y + 2 * c_flange_my;
+    my_neg = (shape == "half_top") ? 0.35 : c_flange_my;
+    my_pos = (shape == "half_bot") ? 0.35 : c_flange_my;
+    f_len  = len_y + my_neg + my_pos;
+    f_yoff = (my_pos - my_neg) / 2;
     f_h    = btn_h + 2 * c_flange_mz;
     c_len  = len_y - 2 * captive_tol;
     c_h    = btn_h - 2 * captive_tol;
@@ -868,9 +878,10 @@ module captive_button_cap(len_y, is_rocker = false, tactile_dot = false, shape =
 
     difference() {
         union() {
-            linear_extrude(height = captive_flange_t)
-                offset(r = 0.4) offset(r = -0.4)
-                    square([f_h, f_len], center = true);
+            translate([0, f_yoff, 0])
+                linear_extrude(height = captive_flange_t)
+                    offset(r = 0.4) offset(r = -0.4)
+                        square([f_h, f_len], center = true);
 
             translate([0, 0, captive_flange_t - 0.05])
                 linear_extrude(height = stem_h - ch + 0.05)
