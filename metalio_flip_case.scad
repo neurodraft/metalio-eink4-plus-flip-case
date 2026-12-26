@@ -382,13 +382,24 @@ module inner_cavity() {
         linear_extrude(height = cavity_z_top - (eff_floor_t + ib))
             rounded_rect_2d(in_w, in_l, in_r);
 
-    hull() {
-        translate([eff_wall_t, eff_wall_t, cavity_z_top - 0.01])
-            linear_extrude(height = 0.02)
-                rounded_rect_2d(in_w, in_l, in_r);
-        translate([lip_off, lip_off, lip_z_peak])
-            linear_extrude(height = 0.02)
-                rounded_rect_2d(lip_w, lip_l, lip_r);
+    // Curved cavity-side retaining lip fillet (vertical tangent at cavity_z_top -> <=44° at lip_z_peak, support-free)
+    lip_steps = 5;
+    lip_dz    = lip_z_peak - cavity_z_top;
+    for (i = [0 : lip_steps - 1]) {
+        a0   = 45 * (i / lip_steps);
+        a1   = 45 * ((i + 1) / lip_steps);
+        off0 = eff_wall_t + lip_overhang * ((1 - cos(a0)) / (1 - cos(45)));
+        off1 = eff_wall_t + lip_overhang * ((1 - cos(a1)) / (1 - cos(45)));
+        z0   = cavity_z_top + lip_dz * (sin(a0) / sin(45));
+        z1   = cavity_z_top + lip_dz * (sin(a1) / sin(45));
+        hull() {
+            translate([off0, off0, z0 - 0.01])
+                linear_extrude(height = 0.02)
+                    rounded_rect_2d(outer_w - 2 * off0, outer_l - 2 * off0, max(0.5, outer_r - off0));
+            translate([off1, off1, z1])
+                linear_extrude(height = 0.02)
+                    rounded_rect_2d(outer_w - 2 * off1, outer_l - 2 * off1, max(0.5, outer_r - off1));
+        }
     }
 
     translate([lip_off, lip_off, lip_z_peak])
